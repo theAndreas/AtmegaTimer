@@ -29,6 +29,15 @@ and in CTC.
 | A-12 | The registers through the bit class, H-9 of the template's v0.8.0: `Bit` of the template's skeleton in `src/atmega_timer/`, with its tests and its cases of what must not compile, and every `&`, `|`, `~`, `<<` and `>>` of the core, the modes, the traits and the tests through it, as `Bit<uint8_t>::SetBits()`; a mask of named masks may still be or'ed in a `constexpr`. `house-bitwise-in-bit-class` is on again. *Done when* `make check` passes with the check on, and the table of flash and RAM shows what it costs | done, #13 |
 | A-13 | The forms C-12 and C-15 of the template's v0.8.0: no `friend` but a hidden friend, and each operator in its one form. The `==` and `!=` of `Status` and `Result` are hidden friends. The core's `friend Derived;` and each mode's `friend Base;` stay: C-12 allows a class and its own CRTP base to befriend each other from the template's v0.11.2, so the hooks the core calls stay private to a sketch. `house-no-friend` and `house-operator-form` are on again. *Done when* `make check` passes with both checks on, and the API a sketch uses is unchanged | done, #12 and #15 |
 
+### M2 - After 1.0.0
+
+What extends the API of 1.0.0 without changing it, in a minor version, so that it does not hold up
+the Library Manager.
+
+| Id | Item | Status |
+|---|---|---|
+| A-14 | A compare interrupt at a point of the period, in CTC, after A-9: `EnableCompare<Channel>(point, callback)` calls the callback when the counter reaches `point`, given in microseconds from the start of the period, for a second event within it, as a software PWM on any pin or a window to measure in. A point at or beyond the period is refused by an error of its own. Only in CTC: in phase correct PWM a compare value is matched twice a period, counting up and counting down, so the point would not be one. It takes the channels CTC leaves free: A and B on Timer1, A, B and C on Timer3 to Timer5, B alone on Timer2, whose top is OCR2A. A channel gives either a toggle or the interrupt, as `EnableToggle()` sets its compare to 0: the second of the two returns an error rather than overwrite the first. Each channel's interrupt lies in a source file of its own, as each timer's does (Decisions), so that the linker takes its vector only where a sketch uses it. Open: whether `SetPeriod()` keeps the point in microseconds or scales it with the period, as a duty keeps its share; and whether simavr raises the compare flags of Timer1 in mode 12, where it raises no input capture (A-7), else it is checked by `make board-check` alone. LedCube, from which the idea came, does not take it: there the sketch owns the interrupts, and a callback through a pointer would add cycles to the interrupts whose timing it measures (2026-12-19). *Done when* the tests on the host cover each channel of each timer, a point at the bottom, within and at the period, and the toggle and the interrupt on one channel, and SelfCheck counts the callbacks at a point | open |
+
 ## Decisions
 
 - **AtmegaTimer replaces two projects** (2026-11-11):
