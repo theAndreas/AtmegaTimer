@@ -76,7 +76,7 @@ function(add_variant name)
 endfunction()
 
 # timer1 and timer1_ctc, timer2 and timer2_ctc do not link into one program, as in a sketch
-# (ROADMAP.md, Decisions): the tests of the objects in CTC are a program of their own.
+# (docs/roadmap.md, Decisions): the tests of the objects in CTC are a program of their own.
 set(ctc_object_tests ${CMAKE_SOURCE_DIR}/test/Timer1/Timer1CtcTest.cpp
                      ${CMAKE_SOURCE_DIR}/test/Timer2/Timer2CtcTest.cpp)
 list(REMOVE_ITEM test_sources ${ctc_object_tests})
@@ -89,7 +89,7 @@ list(REMOVE_ITEM test_sources ${mega_object_tests} ${mega_ctc_object_tests})
 add_variant(default)
 add_variant(ctc TESTS ${ctc_object_tests})
 # The ATmega2560 of the Mega, whose compare outputs lie on other pins than the Uno's: every test
-# again, as for the ATmega328P (ROADMAP.md, A-4), and those of Timer3 to Timer5 (A-5).
+# again, as for the ATmega328P (docs/roadmap.md, A-4), and those of Timer3 to Timer5 (A-5).
 add_variant(mega DEFINES __AVR_ATmega2560__ TESTS ${test_sources} ${mega_object_tests})
 add_variant(mega_ctc DEFINES __AVR_ATmega2560__ TESTS ${ctc_object_tests}
                                                       ${mega_ctc_object_tests})

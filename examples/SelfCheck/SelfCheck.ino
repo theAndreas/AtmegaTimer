@@ -8,7 +8,8 @@
 //
 // Three builds, as a sketch takes one object of a timer:
 // - By default, as tools/self_check.sh runs it in simavr: timer2_ctc alone,
-//   the one timer and mode simavr counts as the AVR does (ROADMAP.md, A-7).
+//   the one timer and mode simavr counts as the AVR does (docs/roadmap.md,
+//   A-7).
 // - With ATMEGATIMER_ON_A_BOARD, as tools/board_check.sh builds it for the
 //   Uno: timer1_ctc as well, and the toggle of each, read back on a pin
 //   wired to it.

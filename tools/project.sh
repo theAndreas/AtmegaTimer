@@ -40,14 +40,14 @@ NAMESPACE="atmega_timer"
 FQBN="arduino:avr:uno"
 ARDUINO_CORE="arduino:avr@1.8.8"
 ARDUINO_BOARD_URLS=""
-# simavr counts Timer2 in CTC as the AVR does, but no other timer and mode (ROADMAP.md, A-7):
+# simavr counts Timer2 in CTC as the AVR does, but no other timer and mode (docs/roadmap.md, A-7):
 # examples/SelfCheck checks timer2_ctc alone here, the rest on a board, make board-check.
 SIMAVR_MCU="atmega328p"
 SIMAVR_FREQUENCY="16000000"
 
-# The Mega beside the Uno (ROADMAP.md, A-4): its ATmega2560 has the same Timer1 and Timer2, whose
-# compare outputs lie on other pins, and Timer3 to Timer5, which examples/MegaTimers shows and the
-# Uno leaves out.
+# The Mega beside the Uno (docs/roadmap.md, A-4): its ATmega2560 has the same Timer1 and Timer2,
+# whose compare outputs lie on other pins, and Timer3 to Timer5, which examples/MegaTimers shows
+# and the Uno leaves out.
 TARGETS=(uno mega)
 target_settings() {
   case "$1" in

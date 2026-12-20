@@ -6,8 +6,8 @@ and the 16-bit Timer3 to Timer5 of the ATmega2560 of the Arduino Mega. It contin
 2.0.0, which had Timer2 alone.
 
 AtmegaTimer is in development and not yet in the Library Manager;
-[ROADMAP.md](https://github.com/theAndreas/AtmegaTimer/blob/main/ROADMAP.md) says what comes in
-which order.
+[docs/roadmap.md](https://github.com/theAndreas/AtmegaTimer/blob/main/docs/roadmap.md) says what
+comes in which order.
 
 ## The timers
 
