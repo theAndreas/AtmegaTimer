@@ -53,7 +53,7 @@ uint8_t Timer16ShiftOf(Timer16ClockSelect clock_select);
  * mode 12, with ICRn as its top, whose input capture interrupt comes at the
  * top, and every channel as a toggle.
  *
- * \tparam Registers the Timer/Counter's own, as Timer1Registers gives them:
+ * \tparam Registers The Timer/Counter's own, as Timer1Registers gives them:
  *                   `kWgm2` and `kWgm3`, the bits WGMn2 and WGMn3 of TCCRnB;
  *                   `kOverflowInterruptBit`, `kOverflowFlagBit`,
  *                   `kCaptureInterruptBit` and `kCaptureFlagBit`, TOIEn, TOVn,
@@ -85,22 +85,26 @@ struct Timer16Traits {
 
   /*!
    * \brief Returns the prescaler of `clock_select` as a shift, 0 for none.
-   * \param[in] clock_select the prescaler
-   * \return the power of 2 it divides by
+   * \param[in] clock_select The prescaler
+   * \return The power of 2 it divides by
    */
   static uint8_t ShiftOf(ClockSelect clock_select) {
     return internal::Timer16ShiftOf(clock_select);
   }
 
-  /*! \brief The timer in phase and frequency correct PWM, mode 8, for
-   * PhaseCorrectPwm. */
+  /*!
+   * \brief The timer in phase and frequency correct PWM, mode 8, for
+   *        PhaseCorrectPwm.
+   */
   struct PhaseCorrectPwmMode {
     /*! \brief TCCRnA in mode 8: no bit of the mode. */
     static constexpr uint8_t kModeTccra{0u};
     /*! \brief TCCRnB in mode 8: WGMn3, and no clock. */
     static constexpr uint8_t kModeTccrb{Bit<uint8_t>::ToMask(Registers::kWgm3)};
-    /*! \brief Whether the hardware buffers the top: ICRn is not: written below
-     * the counter, it lets the counter run on to 65535. */
+    /*!
+     * \brief Whether the hardware buffers the top: ICRn is not: written below
+     *        the counter, it lets the counter run on to 65535.
+     */
     static constexpr bool kTopIsBuffered{false};
     /*! \brief The bit of TIMSKn that enables the overflow interrupt. */
     static constexpr uint8_t kInterruptBit{Registers::kOverflowInterruptBit};
@@ -124,21 +128,25 @@ struct Timer16Traits {
     static constexpr bool kTopIsBuffered{false};
     /*! \brief The bit of TIMSKn that enables the input capture interrupt. */
     static constexpr uint8_t kInterruptBit{Registers::kCaptureInterruptBit};
-    /*! \brief The bit of TIFRn that flags the input capture, which mode 12
-     * sets at the top, ICRn, rather than at the pin ICPn. */
+    /*!
+     * \brief The bit of TIFRn that flags the input capture, which mode 12 sets
+     *        at the top, ICRn, rather than at the pin ICPn.
+     */
     static constexpr uint8_t kFlagBit{Registers::kCaptureFlagBit};
     /*! \brief The first channel that toggles: A. */
     static constexpr Channel kFirstChannel{Channel::kA};
     /*! \brief The number of channels that toggle: all of them. */
     static constexpr uint8_t kChannelCount{Registers::kChannelCount};
-    /*! \brief The first channel whose compare value is its own: A, as ICRn is
-     * the top. */
+    /*!
+     * \brief The first channel whose compare value is its own: A, as ICRn is
+     *        the top.
+     */
     static constexpr Channel kFirstOwnCompare{Channel::kA};
   };
 
   /*!
    * \brief The compare output of a channel: its pin, its bits and its register.
-   * \tparam Which the channel
+   * \tparam Which The channel
    */
   template <Channel Which>
   using CompareOutput = typename Registers::template CompareOutput<Which>;

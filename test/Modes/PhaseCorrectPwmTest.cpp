@@ -1,9 +1,11 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// PhaseCorrectPwm on the registers of Timer2 in test/mock/avr/io.h, at the
-// Uno's 16 MHz: each test makes a timer of its own, on registers set back to
-// those after a reset.
+/*
+ * PhaseCorrectPwm on the registers of Timer2 in test/mock/avr/io.h, at the
+ * Uno's 16 MHz: each test makes a timer of its own, on registers set back to
+ * those after a reset.
+ */
 
 #include <avr/io.h>
 #include <gtest/gtest.h>
@@ -29,11 +31,13 @@ using TimeType = Timer2::TimeType;
 // The compare register of channel A of OtherTraits, which Timer2 lacks.
 uint8_t volatile other_compare_a{0};
 
-// Traits on the registers of Timer2 whose every other value differs from
-// Timer2Traits, so that a test shows where the timer takes it from: other mode
-// bits, the prescalers 1, 8, 64 and 256, two channels, A on pin 5 and COM2A1
-// and B on pin 6 and COM2B0, pins of Timer2 on neither board, and the
-// interrupt and its flag at bits 1 and 2.
+/*
+ * Traits on the registers of Timer2 whose every other value differs from
+ * Timer2Traits, so that a test shows where the timer takes it from: other mode
+ * bits, the prescalers 1, 8, 64 and 256, two channels, A on pin 5 and COM2A1
+ * and B on pin 6 and COM2B0, pins of Timer2 on neither board, and the
+ * interrupt and its flag at bits 1 and 2.
+ */
 struct OtherTraits {
   using Counter = uint8_t;
   using TimeType = Timer2Traits::TimeType;

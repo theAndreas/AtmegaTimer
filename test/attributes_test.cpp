@@ -22,9 +22,11 @@ class Sender {
   bool sent_{false};
 };
 
-// That Discard() silences the warning is checked by the build itself, with
-// warnings as errors under `make check`: before C++17 GCC warns through a
-// cast to void.
+/*
+ * That Discard() silences the warning is checked by the build itself, with
+ * warnings as errors under `make check`: before C++17 GCC warns through a
+ * cast to void.
+ */
 TEST(DiscardTest, LeavesTheCallItsEffect) {
   Sender sender;
 

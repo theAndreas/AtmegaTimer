@@ -1,10 +1,12 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The Arduino pins of the compare outputs of Timer1 and Timer2, as the core's
-// pins_arduino.h of the board has them: the Mega's where the tests are built
-// for the ATmega2560, the Uno's otherwise. Written down here rather than taken
-// from the traits, so that a test shows a pin the traits get wrong.
+/*
+ * The Arduino pins of the compare outputs of Timer1 and Timer2, as the core's
+ * pins_arduino.h of the board has them: the Mega's where the tests are built
+ * for the ATmega2560, the Uno's otherwise. Written down here rather than taken
+ * from the traits, so that a test shows a pin the traits get wrong.
+ */
 
 #ifndef ATMEGATIMER_TEST_PINS_H_
 #define ATMEGATIMER_TEST_PINS_H_

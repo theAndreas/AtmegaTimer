@@ -1,11 +1,13 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The part of the Arduino core that AtmegaTimer uses, for the tests on the
-// host: pinMode(), which records the mode of each pin for the tests to read.
-// The core's constants are macros; here they are constants by the same names,
-// which is all the library needs. Extend it as the library comes to use more
-// of the core.
+/*
+ * The part of the Arduino core that AtmegaTimer uses, for the tests on the
+ * host: pinMode(), which records the mode of each pin for the tests to read.
+ * The core's constants are macros; here they are constants by the same names,
+ * which is all the library needs. Extend it as the library comes to use more
+ * of the core.
+ */
 
 #ifndef ATMEGATIMER_TEST_MOCK_ARDUINO_H_
 #define ATMEGATIMER_TEST_MOCK_ARDUINO_H_

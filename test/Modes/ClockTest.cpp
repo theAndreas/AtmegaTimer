@@ -1,10 +1,12 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Timer at whatever clock F_CPU is: CMakeLists.txt builds these tests at 1,
-// 16 and 20 MHz. Each expectation is computed from F_CPU in 64 bits, apart
-// from how Timer computes it; on Timer2, with a counter of 8 bits, and on
-// Timer1, with one of 16.
+/*
+ * Timer at whatever clock F_CPU is: CMakeLists.txt builds these tests at 1,
+ * 16 and 20 MHz. Each expectation is computed from F_CPU in 64 bits, apart
+ * from how Timer computes it; on Timer2, with a counter of 8 bits, and on
+ * Timer1, with one of 16.
+ */
 
 #include <avr/io.h>
 #include <gtest/gtest.h>

@@ -1,13 +1,15 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The three timers the Mega has beyond the Uno, each in its own way: three
-// PWMs of their own duty from Timer3, a quarter on pin 5, a half on pin 2 and
-// three quarters on pin 3, at 1 kHz; a square wave of 500 Hz on pin 8 by the
-// toggle of channel C of Timer4 in CTC; and the LED toggled every half second
-// from the interrupt of Timer5. Each call that can refuse is checked, and a
-// refusal printed with its reason. For the Mega alone: on another board it does
-// not compile, as Timer3 to Timer5 are the ATmega2560's.
+/*
+ * The three timers the Mega has beyond the Uno, each in its own way: three
+ * PWMs of their own duty from Timer3, a quarter on pin 5, a half on pin 2 and
+ * three quarters on pin 3, at 1 kHz; a square wave of 500 Hz on pin 8 by the
+ * toggle of channel C of Timer4 in CTC; and the LED toggled every half second
+ * from the interrupt of Timer5. Each call that can refuse is checked, and a
+ * refusal printed with its reason. For the Mega alone: on another board it does
+ * not compile, as Timer3 to Timer5 are the ATmega2560's.
+ */
 
 #include <AtmegaTimer.h>
 #include <stdint.h>

@@ -27,9 +27,11 @@ namespace atmega_timer {
 namespace internal {
 
 /*! \cond */
-// The clocks of the longest period in CTC: every value of the counter once,
-// at the largest prescaler. In 64 bits, as a 16-bit counter at 1024 times
-// 1000 does not fit 32; only the compiler computes it.
+/*
+ * The clocks of the longest period in CTC: every value of the counter once,
+ * at the largest prescaler. In 64 bits, as a 16-bit counter at 1024 times
+ * 1000 does not fit 32; only the compiler computes it.
+ */
 template <typename Counter>
 constexpr uint64_t LongestCtcPeriodInClocks(uint8_t shift_largest) {
   return Bit<uint64_t>::ShiftUp(CounterValues<Counter>(), shift_largest);
@@ -49,7 +51,7 @@ constexpr uint64_t LongestCtcPeriodInClocks(uint8_t shift_largest) {
  * timer1_ctc.h or timer2_ctc.h gives, timer1_ctc or timer2_ctc, and not timer1
  * or timer2 beside it: a sketch with both objects of one timer fails to link.
  *
- * \tparam Traits the Timer/Counter, as Timer2Traits gives it, with `CtcMode`,
+ * \tparam Traits The Timer/Counter, as Timer2Traits gives it, with `CtcMode`,
  *                as internal::Core takes it as `Mode`, and its
  *                `kFirstOwnCompare`, the first channel whose compare value is
  *                not the top
@@ -91,7 +93,7 @@ class Ctc
    *     atmega_timer::timer2_ctc.EnableToggle<atmega_timer::Channel::kB>());
    * \endcode
    *
-   * \tparam Which the channel; one the timer does not have does not compile
+   * \tparam Which The channel; one the timer does not have does not compile
    * \return Error::kNotBegun
    */
   template <Channel Which>
@@ -109,7 +111,7 @@ class Ctc
   /*!
    * \brief Stops the toggle of a channel; the pin is a plain output again, at
    *        the level of its bit in its PORT register.
-   * \tparam Which the channel; one the timer does not have does not compile
+   * \tparam Which The channel; one the timer does not have does not compile
    */
   template <Channel Which>
   void DisableToggle() {
@@ -120,7 +122,7 @@ class Ctc
   /*!
    * \brief The time since the counter was last at 0, in steps of the prescaled
    *        clock.
-   * \return the time in microseconds, or Error::kNotRunning
+   * \return The time in microseconds, or Error::kNotRunning
    */
   ATMEGATIMER_NODISCARD Result<TimeType> Read() {
     if (this->GetState() != State::kRunning) {
@@ -166,9 +168,11 @@ class Ctc
   template <Channel Which>
   static void MatchAtTheBottom(OwnCompare<false> /*own*/) {}
 
-  // The top for a period, and in clock_select the smallest prescaler that lets
-  // it fit the counter; 0 for a period too short for two steps, or too long.
-  // The counter counts from 0 to the top, one step more than the top.
+  /*
+   * The top for a period, and in clock_select the smallest prescaler that lets
+   * it fit the counter; 0 for a period too short for two steps, or too long.
+   * The counter counts from 0 to the top, one step more than the top.
+   */
   static Counter TopOf(TimeType period, ClockSelect& clock_select) {
     uint32_t const clocks{internal::PeriodInClocks(period)};
     clock_select = Base::SmallestClockSelectFor(clocks);

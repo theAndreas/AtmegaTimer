@@ -56,7 +56,7 @@ class Status {
    *
    * Implicit, so that a function returns an error as it is.
    *
-   * \param error the error, or Error::kOk
+   * \param error The error, or Error::kOk
    */
   constexpr Status(  // NOLINT(google-explicit-constructor)
       Error error = Error::kOk)
@@ -72,7 +72,7 @@ class Status {
    * A sketch that never calls it pays nothing, as the linker drops it with its
    * texts.
    *
-   * \return the text; `"unknown error"` for a byte cast to Error that is none
+   * \return The text; `"unknown error"` for a byte cast to Error that is none
    *         of its values
    */
   __FlashStringHelper const* GetErrorText() const;
@@ -82,8 +82,8 @@ class Status {
 
   /*!
    * \brief Whether the call failed for this reason.
-   * \param status the status of the call
-   * \param error the error to compare with
+   * \param status The status of the call
+   * \param error The error to compare with
    */
   friend constexpr bool operator==(Status status, Error error) {
     return status.error_ == error;
@@ -91,8 +91,8 @@ class Status {
 
   /*!
    * \brief Whether the call did not fail for this reason.
-   * \param status the status of the call
-   * \param error the error to compare with
+   * \param status The status of the call
+   * \param error The error to compare with
    */
   friend constexpr bool operator!=(Status status, Error error) {
     return !(status == error);
@@ -110,7 +110,7 @@ class Status {
  *
  * After an error the value is 0, or what `Value()` is, never undefined.
  *
- * \tparam Value the type of the value
+ * \tparam Value The type of the value
  */
 template <typename Value>
 class Result {
@@ -120,7 +120,7 @@ class Result {
    *
    * Implicit, so that a function returns its value as it is.
    *
-   * \param value the value
+   * \param value The value
    */
   // NOLINTNEXTLINE(google-explicit-constructor)
   constexpr Result(Value value)  // NOLINT(runtime/explicit)
@@ -131,7 +131,7 @@ class Result {
    *
    * Implicit, so that a function returns its error as it is.
    *
-   * \param error the error
+   * \param error The error
    */
   // NOLINTNEXTLINE(google-explicit-constructor)
   constexpr Result(Error error)  // NOLINT(runtime/explicit)
@@ -153,8 +153,8 @@ class Result {
 
   /*!
    * \brief Whether the call failed for this reason.
-   * \param result the result of the call
-   * \param error the error to compare with
+   * \param result The result of the call
+   * \param error The error to compare with
    */
   friend constexpr bool operator==(Result const& result, Error error) {
     return result.error_ == error;
@@ -162,8 +162,8 @@ class Result {
 
   /*!
    * \brief Whether the call did not fail for this reason.
-   * \param result the result of the call
-   * \param error the error to compare with
+   * \param result The result of the call
+   * \param error The error to compare with
    */
   friend constexpr bool operator!=(Result const& result, Error error) {
     return !(result == error);

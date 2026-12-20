@@ -1,10 +1,12 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// timer1, Timer/Counter1 of the ATmega328P in phase and frequency correct PWM,
-// at the Uno's 16 MHz: what its traits give the core, its 16-bit counter, its
-// two channels and its interrupt. What every timer does alike, its states and
-// its errors, PhaseCorrectPwmTest shows on Timer2.
+/*
+ * timer1, Timer/Counter1 of the ATmega328P in phase and frequency correct PWM,
+ * at the Uno's 16 MHz: what its traits give the core, its 16-bit counter, its
+ * two channels and its interrupt. What every timer does alike, its states and
+ * its errors, PhaseCorrectPwmTest shows on Timer2.
+ */
 
 #include "atmega_timer/Timer1/timer1.h"
 

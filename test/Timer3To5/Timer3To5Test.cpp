@@ -1,13 +1,15 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// timer3, timer4 and timer5, Timer/Counter3 to 5 of the ATmega2560 in phase
-// and frequency correct PWM, at the Mega's 16 MHz: what their registers give
-// the core, their three channels and their interrupts. One typed test for the
-// three, as they differ in nothing but their registers and pins, rather than
-// three files copied and changed a little (coding-style.md FN-13). What every
-// 16-bit timer does alike, as a period that waits for the bottom, Timer1Test
-// shows on Timer1.
+/*
+ * timer3, timer4 and timer5, Timer/Counter3 to 5 of the ATmega2560 in phase
+ * and frequency correct PWM, at the Mega's 16 MHz: what their registers give
+ * the core, their three channels and their interrupts. One typed test for the
+ * three, as they differ in nothing but their registers and pins, rather than
+ * three files copied and changed a little (coding-style.md FN-13). What every
+ * 16-bit timer does alike, as a period that waits for the bottom, Timer1Test
+ * shows on Timer1.
+ */
 
 #include <avr/interrupt.h>
 #include <avr/io.h>
