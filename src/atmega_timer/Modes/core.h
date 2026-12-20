@@ -61,9 +61,11 @@ constexpr uint32_t CounterValues() {
   return static_cast<uint32_t>(static_cast<Counter>(-1)) + 1u;
 }
 
-// The microseconds of clocks, rounded down. Its whole milliseconds and the
-// clocks left apart, so that no product leaves 32 bits: 2 * 65535 steps of
-// 1024 clocks, times 1000, would.
+/*
+ * The microseconds of clocks, rounded down. Its whole milliseconds and the
+ * clocks left apart, so that no product leaves 32 bits: 2 * 65535 steps of
+ * 1024 clocks, times 1000, would.
+ */
 constexpr uint32_t MicrosecondsOf(uint32_t clocks) {
   return ((clocks / kClocksPerMillisecond) * kMicrosecondsPerMillisecond) +
          (((clocks % kClocksPerMillisecond) * kMicrosecondsPerMillisecond) /
@@ -82,9 +84,11 @@ constexpr uint32_t ClocksOfTheMicroseconds(uint32_t period) {
          kMicrosecondsPerMillisecond;
 }
 
-// The clocks of a period, rounded down. Its milliseconds and its microseconds
-// apart, so that neither product leaves 32 bits up to the longest period of a
-// 16-bit timer, about 134 s at 1 MHz.
+/*
+ * The clocks of a period, rounded down. Its milliseconds and its microseconds
+ * apart, so that neither product leaves 32 bits up to the longest period of a
+ * 16-bit timer, about 134 s at 1 MHz.
+ */
 constexpr uint32_t PeriodInClocks(uint32_t period) {
   return ClocksOfTheMilliseconds(period) + ClocksOfTheMicroseconds(period);
 }
@@ -98,13 +102,13 @@ constexpr uint32_t PeriodInClocks(uint32_t period) {
  * when it refuses. A sketch uses a mode, as the timer1 or timer2 that timer1.h
  * and timer2.h give, never this class itself.
  *
- * \tparam Derived the mode, which derives from this class: `kPeriodMax`, its
+ * \tparam Derived The mode, which derives from this class: `kPeriodMax`, its
  *                 longest period; `kStepsMax`, the most steps of the counter
  *                 that the clocks it counts of a period may take at one
  *                 prescaler; `TopOf()`, the top and the prescaler of a period;
  *                 and `ApplyChannels()`, which writes the compare value of each
  *                 channel for top().
- * \tparam Traits the Timer/Counter, as Timer2Traits gives it: `Counter`, the
+ * \tparam Traits The Timer/Counter, as Timer2Traits gives it: `Counter`, the
  *                type of its counter, 8 or 16 bits; `TimeType`; `ClockSelect`,
  *                its prescalers, `kNoClock` at 0 and `kDivide1` at 1, the
  *                others in the values after it up to `kClockSelectLargest`,
@@ -112,7 +116,7 @@ constexpr uint32_t PeriodInClocks(uint32_t period) {
  *                `CompareOutput<Which>`, with `kPin`, `kCompareOutputBit` and
  *                `Compare()`; and `Tccra()`, `Tccrb()`, `Top()`, `Timsk()`,
  *                `Tifr()` and `Tcnt()`, which return its registers.
- * \tparam Mode the Timer/Counter in the mode, as
+ * \tparam Mode The Timer/Counter in the mode, as
  *              Timer2Traits::PhaseCorrectPwmMode gives it: `kModeTccra` and
  *              `kModeTccrb`, the bits of the mode; `kTopIsBuffered`, whether
  *              the hardware takes a new top at a turn of the counter, or at
@@ -132,8 +136,8 @@ class Core {
   /*!
    * \brief Sets the timer up in its mode, with a period and a callback; it does
    *        not count before Start().
-   * \param period the period in microseconds, up to the mode's kPeriodMax
-   * \param callback what the interrupt calls, or nullptr for none
+   * \param period The period in microseconds, up to the mode's kPeriodMax
+   * \param callback What the interrupt calls, or nullptr for none
    * \return Error::kBegunAlready, or Error::kPeriodOutOfRange as SetPeriod()
    */
   ATMEGATIMER_NODISCARD Status Begin(TimeType period = kDefaultPeriod,
@@ -152,7 +156,7 @@ class Core {
     state_ = State::kIdle;
     ApplyPeriod(top, clock_select);
     if (callback != nullptr) {
-      Discard(AttachInterrupt(callback));  // not nullptr, so it attaches
+      Discard(AttachInterrupt(callback));  // Not nullptr, so it attaches
     }
     return Error::kOk;
   }
@@ -167,7 +171,7 @@ class Core {
    * would let the counter run on to 65535. The interrupt takes the new period,
    * with no callback as well.
    *
-   * \param period the period in microseconds, up to the mode's kPeriodMax
+   * \param period The period in microseconds, up to the mode's kPeriodMax
    * \return Error::kNotBegun, or Error::kPeriodOutOfRange for a period too
    *         long, or too short for one step of the counter: 0, or 1 below 2 MHz
    */
@@ -246,7 +250,7 @@ class Core {
   /*!
    * \brief Sets the function the interrupt calls, and enables the interrupt if
    *        the timer runs or is stopped, so that Resume() goes on with it.
-   * \param callback the function
+   * \param callback The function
    * \return Error::kNoCallback for nullptr
    */
   ATMEGATIMER_NODISCARD Status AttachInterrupt(Callback callback) {
@@ -358,10 +362,12 @@ class Core {
   // A register of a byte is read and written in one access.
   static constexpr bool kOneAccess{sizeof(Counter) == 1u};
 
-  // A register of the counter's width, read or written so that the interrupt
-  // does not come between its two bytes: the AVR passes the high byte of a
-  // 16-bit register through one TEMP register per timer, which the interrupt
-  // uses as well when it writes the top.
+  /*
+   * A register of the counter's width, read or written so that the interrupt
+   * does not come between its two bytes: the AVR passes the high byte of a
+   * 16-bit register through one TEMP register per timer, which the interrupt
+   * uses as well when it writes the top.
+   */
   template <typename Register>
   static Counter Load(Register& reg) {
     if (kOneAccess) {
@@ -399,9 +405,11 @@ class Core {
 
   Derived& derived() { return static_cast<Derived&>(*this); }
 
-  // A top that the hardware does not buffer waits for the bottom while the
-  // counter may stand above it: while it runs, and while it is stopped, as
-  // Resume() goes on from there.
+  /*
+   * A top that the hardware does not buffer waits for the bottom while the
+   * counter may stand above it: while it runs, and while it is stopped, as
+   * Resume() goes on from there.
+   */
   bool WaitsForTheBottom() const {
     bool const may_be_above{(state_ == State::kRunning) ||
                             (state_ == State::kStopped)};
@@ -422,9 +430,11 @@ class Core {
     }
   }
 
-  // The compare values go at once, as the hardware buffers them up to the
-  // bottom; the top and the prescaler wait for the interrupt there. It is off
-  // meanwhile, as it reads what changes.
+  /*
+   * The compare values go at once, as the hardware buffers them up to the
+   * bottom; the top and the prescaler wait for the interrupt there. It is off
+   * meanwhile, as it reads what changes.
+   */
   void DeferPeriod(Counter top, ClockSelect clock_select) {
     ClearBit(Traits::Timsk(), Mode::kInterruptBit);
     top_ = top;
@@ -451,11 +461,13 @@ class Core {
     SetBit(Traits::Timsk(), Mode::kInterruptBit);
   }
 
-  // The flag of the interrupt stays set until the interrupt runs, even while
-  // it is disabled: the core's init() runs Timer2 for analogWrite() before
-  // setup(), and an earlier run leaves it as well. Enabled with it set, the
-  // interrupt would call the callback at once rather than after a period. A
-  // flag is cleared by writing 1 to it, and only it: no read first.
+  /*
+   * The flag of the interrupt stays set until the interrupt runs, even while
+   * it is disabled: the core's init() runs Timer2 for analogWrite() before
+   * setup(), and an earlier run leaves it as well. Enabled with it set, the
+   * interrupt would call the callback at once rather than after a period. A
+   * flag is cleared by writing 1 to it, and only it: no read first.
+   */
   static void EnableInterrupt() {
     Traits::Tifr() = Bit<uint8_t>::ToMask(Mode::kFlagBit);
     SetBit(Traits::Timsk(), Mode::kInterruptBit);

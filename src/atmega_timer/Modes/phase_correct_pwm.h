@@ -38,9 +38,11 @@ namespace internal {
 // The duty is a share of kDutyMax of the top, rounded.
 constexpr uint32_t kDutyRounding{kDutyMax / 2u};
 
-// The clocks of the longest period: every value of the counter up and down,
-// at the largest prescaler. In 64 bits, as a 16-bit counter at 1024 times
-// 1000 does not fit 32; only the compiler computes it.
+/*
+ * The clocks of the longest period: every value of the counter up and down,
+ * at the largest prescaler. In 64 bits, as a 16-bit counter at 1024 times
+ * 1000 does not fit 32; only the compiler computes it.
+ */
 template <typename Counter>
 constexpr uint64_t LongestPeriodInClocks(uint8_t shift_largest) {
   return Bit<uint64_t>::ShiftUp(CounterValues<Counter>(), shift_largest) * 2u;
@@ -58,7 +60,7 @@ constexpr uint64_t LongestPeriodInClocks(uint8_t shift_largest) {
  * internal::Core. A sketch uses the one that timer1.h or timer2.h gives,
  * timer1 or timer2.
  *
- * \tparam Traits the Timer/Counter, as Timer2Traits gives it, with
+ * \tparam Traits The Timer/Counter, as Timer2Traits gives it, with
  *                `PhaseCorrectPwmMode`, as internal::Core takes it as `Mode`
  */
 template <typename Traits>
@@ -97,8 +99,8 @@ class PhaseCorrectPwm
    *     atmega_timer::timer2.EnablePwm<atmega_timer::Channel::kB>(512));
    * \endcode
    *
-   * \tparam Which the channel; one the timer does not have does not compile
-   * \param duty the duty, 0 for always low to kDutyMax for always high
+   * \tparam Which The channel; one the timer does not have does not compile
+   * \param duty The duty, 0 for always low to kDutyMax for always high
    * \return Error::kNotBegun, or Error::kDutyOutOfRange
    */
   template <Channel Which>
@@ -118,8 +120,8 @@ class PhaseCorrectPwm
   /*!
    * \brief Sets the duty of the PWM of a channel, which EnablePwm() started or
    *        is to start.
-   * \tparam Which the channel; one the timer does not have does not compile
-   * \param duty the duty, 0 for always low to kDutyMax for always high
+   * \tparam Which The channel; one the timer does not have does not compile
+   * \param duty The duty, 0 for always low to kDutyMax for always high
    * \return Error::kNotBegun, or Error::kDutyOutOfRange
    */
   template <Channel Which>
@@ -139,7 +141,7 @@ class PhaseCorrectPwm
   /*!
    * \brief Stops the PWM of a channel; the pin is a plain output again, at the
    *        level of its bit in its PORT register.
-   * \tparam Which the channel; one the timer does not have does not compile
+   * \tparam Which The channel; one the timer does not have does not compile
    */
   template <Channel Which>
   void DisablePwm() {
@@ -154,7 +156,7 @@ class PhaseCorrectPwm
    * Waits for one step of the counter, at most 1024 clocks, to see whether it
    * counts up or down.
    *
-   * \return the time in microseconds, or Error::kNotRunning
+   * \return The time in microseconds, or Error::kNotRunning
    */
   ATMEGATIMER_NODISCARD Result<TimeType> Read() {
     if (this->GetState() != State::kRunning) {
@@ -192,11 +194,13 @@ class PhaseCorrectPwm
   // counter.
   static constexpr uint32_t kStepsMax{internal::CounterValues<Counter>() - 1u};
 
-  // The top for a period, and in clock_select the smallest prescaler that lets
-  // it fit the counter; 0 for a period too short for one step, or too long.
-  // The counter runs up to the top and down again, so half the period is
-  // counted. Half of the clocks rounded down is half of the period's clocks
-  // rounded down, as cutting the microseconds first cuts no whole half.
+  /*
+   * The top for a period, and in clock_select the smallest prescaler that lets
+   * it fit the counter; 0 for a period too short for one step, or too long.
+   * The counter runs up to the top and down again, so half the period is
+   * counted. Half of the clocks rounded down is half of the period's clocks
+   * rounded down, as cutting the microseconds first cuts no whole half.
+   */
   static Counter TopOf(TimeType period, ClockSelect& clock_select) {
     uint32_t const half{internal::PeriodInClocks(period) / 2u};
     clock_select = Base::SmallestClockSelectFor(half);
@@ -208,9 +212,11 @@ class PhaseCorrectPwm
     return static_cast<Counter>(steps);
   }
 
-  // The compare value of a duty at the top, rounded: 0 is the bottom, which
-  // keeps the output low, and kDutyMax the top, which keeps it high. In 32
-  // bits: 255 * 1023 does not fit 16, 65535 * 1023 does 32.
+  /*
+   * The compare value of a duty at the top, rounded: 0 is the bottom, which
+   * keeps the output low, and kDutyMax the top, which keeps it high. In 32
+   * bits: 255 * 1023 does not fit 16, 65535 * 1023 does 32.
+   */
   Counter CompareValue(uint16_t duty) const {
     uint32_t const product{static_cast<uint32_t>(this->top()) * duty};
     return static_cast<Counter>((product + internal::kDutyRounding) / kDutyMax);

@@ -1,21 +1,24 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Checks the timers where only the AVR shows it: the callbacks of a period,
-// a new period while a timer runs, the time read, and what a channel puts out.
-// Each check prints a line, pass or FAIL, and the run ends with the number
-// that failed; SelfCheck*.expected is what a correct run prints.
-//
-// Three builds, as a sketch takes one object of a timer:
-// - By default, as tools/self_check.sh runs it in simavr: timer2_ctc alone,
-//   the one timer and mode simavr counts as the AVR does (ROADMAP.md, A-7).
-// - With ATMEGATIMER_ON_A_BOARD, as tools/board_check.sh builds it for the
-//   Uno: timer1_ctc as well, and the toggle of each, read back on a pin
-//   wired to it.
-// - With ATMEGATIMER_PWM beside it: timer1 and timer2 in phase correct PWM in
-//   place of CTC, and the PWM of each.
-//
-// On the Uno, two wires: pin 9, OC1A, to pin 2, and pin 3, OC2B, to pin 4.
+/*
+ * Checks the timers where only the AVR shows it: the callbacks of a period,
+ * a new period while a timer runs, the time read, and what a channel puts out.
+ * Each check prints a line, pass or FAIL, and the run ends with the number
+ * that failed; SelfCheck*.expected is what a correct run prints.
+ *
+ * Three builds, as a sketch takes one object of a timer:
+ * - By default, as tools/self_check.sh runs it in simavr: timer2_ctc alone,
+ *   the one timer and mode simavr counts as the AVR does (docs/roadmap.md,
+ *   A-7).
+ * - With ATMEGATIMER_ON_A_BOARD, as tools/board_check.sh builds it for the
+ *   Uno: timer1_ctc as well, and the toggle of each, read back on a pin
+ *   wired to it.
+ * - With ATMEGATIMER_PWM beside it: timer1 and timer2 in phase correct PWM in
+ *   place of CTC, and the PWM of each.
+ *
+ * On the Uno, two wires: pin 9, OC1A, to pin 2, and pin 3, OC2B, to pin 4.
+ */
 
 #include <AtmegaTimer.h>
 #include <avr/interrupt.h>

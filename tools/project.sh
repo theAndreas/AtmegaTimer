@@ -22,6 +22,10 @@
 #   DOCS_INTERNAL_API    a regex of the files in NAMESPACE::internal that are API after all,
 #                        such as a base a public class takes members from
 #   CPPCHECK             0 if cppcheck cannot parse the library, with the reason; else 1
+#   COVERAGE_MINIMUM     the percentages of lines, branches and conditions of src/ the tests
+#                        have to reach, in that order; 100 100 100 if not set. Lower only for
+#                        a project brought in below them, at what it reaches, and raised as
+#                        it reaches more (testing.md TS-4)
 #   HOST_CODE            folders of code that runs on the host beside the library, as a
 #                        simulator, built by CMakeLists.txt: tools/lint.sh formats and checks
 #                        them as src/, tools/tidy.sh reads them with the tests
@@ -36,14 +40,14 @@ NAMESPACE="atmega_timer"
 FQBN="arduino:avr:uno"
 ARDUINO_CORE="arduino:avr@1.8.8"
 ARDUINO_BOARD_URLS=""
-# simavr counts Timer2 in CTC as the AVR does, but no other timer and mode (ROADMAP.md, A-7):
+# simavr counts Timer2 in CTC as the AVR does, but no other timer and mode (docs/roadmap.md, A-7):
 # examples/SelfCheck checks timer2_ctc alone here, the rest on a board, make board-check.
 SIMAVR_MCU="atmega328p"
 SIMAVR_FREQUENCY="16000000"
 
-# The Mega beside the Uno (ROADMAP.md, A-4): its ATmega2560 has the same Timer1 and Timer2, whose
-# compare outputs lie on other pins, and Timer3 to Timer5, which examples/MegaTimers shows and the
-# Uno leaves out.
+# The Mega beside the Uno (docs/roadmap.md, A-4): its ATmega2560 has the same Timer1 and Timer2,
+# whose compare outputs lie on other pins, and Timer3 to Timer5, which examples/MegaTimers shows
+# and the Uno leaves out.
 TARGETS=(uno mega)
 target_settings() {
   case "$1" in

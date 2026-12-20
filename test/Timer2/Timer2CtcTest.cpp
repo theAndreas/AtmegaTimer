@@ -1,10 +1,12 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// timer2_ctc, the one object of Timer2 in CTC a sketch uses, and the compare
-// match interrupt it is wired to. One test only: timer2_ctc lives as long as
-// the program, which is one of its own, as timer2_ctc does not link beside
-// timer2.
+/*
+ * timer2_ctc, the one object of Timer2 in CTC a sketch uses, and the compare
+ * match interrupt it is wired to. One test only: timer2_ctc lives as long as
+ * the program, which is one of its own, as timer2_ctc does not link beside
+ * timer2.
+ */
 
 #include <avr/interrupt.h>
 #include <gtest/gtest.h>

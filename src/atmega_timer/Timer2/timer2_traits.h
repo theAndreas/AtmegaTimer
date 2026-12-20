@@ -80,20 +80,23 @@ struct Timer2Traits {
 
   /*!
    * \brief Returns the prescaler of `clock_select` as a shift, 0 for none.
-   * \param[in] clock_select the prescaler
-   * \return the power of 2 it divides by
+   * \param[in] clock_select The prescaler
+   * \return The power of 2 it divides by
    */
   static uint8_t ShiftOf(ClockSelect clock_select);
 
-  /*! \brief Timer/Counter2 in phase correct PWM, mode 5, for PhaseCorrectPwm.
+  /*!
+   * \brief Timer/Counter2 in phase correct PWM, mode 5, for PhaseCorrectPwm.
    */
   struct PhaseCorrectPwmMode {
     /*! \brief TCCR2A in mode 5: WGM20. */
     static constexpr uint8_t kModeTccra{Bit<uint8_t>::ToMask(WGM20)};
     /*! \brief TCCR2B in mode 5: WGM22, and no clock. */
     static constexpr uint8_t kModeTccrb{Bit<uint8_t>::ToMask(WGM22)};
-    /*! \brief Whether the hardware buffers the top: OCR2A is, and taken at the
-     * top in mode 5. */
+    /*!
+     * \brief Whether the hardware buffers the top: OCR2A is, and taken at the
+     *        top in mode 5.
+     */
     static constexpr bool kTopIsBuffered{true};
     /*! \brief The bit of TIMSK2 that enables the overflow interrupt. */
     static constexpr uint8_t kInterruptBit{TOIE2};
@@ -111,8 +114,10 @@ struct Timer2Traits {
     static constexpr uint8_t kModeTccra{Bit<uint8_t>::ToMask(WGM21)};
     /*! \brief TCCR2B in mode 2: no bit of the mode, and no clock. */
     static constexpr uint8_t kModeTccrb{0u};
-    /*! \brief Whether the hardware buffers the top: OCR2A is not in CTC:
-     * written below the counter, it lets the counter run on to 255. */
+    /*!
+     * \brief Whether the hardware buffers the top: OCR2A is not in CTC: written
+     *        below the counter, it lets the counter run on to 255.
+     */
     static constexpr bool kTopIsBuffered{false};
     /*! \brief The bit of TIMSK2 that enables the compare match A interrupt. */
     static constexpr uint8_t kInterruptBit{OCIE2A};
@@ -122,14 +127,16 @@ struct Timer2Traits {
     static constexpr Channel kFirstChannel{Channel::kA};
     /*! \brief The number of channels that toggle: A and B. */
     static constexpr uint8_t kChannelCount{2u};
-    /*! \brief The first channel whose compare value is its own: B, as OCR2A is
-     * the top. */
+    /*!
+     * \brief The first channel whose compare value is its own: B, as OCR2A is
+     *        the top.
+     */
     static constexpr Channel kFirstOwnCompare{Channel::kB};
   };
 
   /*!
    * \brief The compare output of a channel: its pin, its bits and its register.
-   * \tparam Which the channel, Channel::kA or Channel::kB
+   * \tparam Which The channel, Channel::kA or Channel::kB
    */
   template <Channel Which>
   struct CompareOutput;
@@ -176,9 +183,11 @@ struct Timer2Traits::CompareOutput<Channel::kB> {
 namespace internal {
 
 /*! \cond */
-// Defined by timer2.cpp and by timer2_ctc.cpp alike: a sketch that uses timer2
-// and timer2_ctc fails to link, with this name in the linker's message,
-// rather than have two objects drive one timer.
+/*
+ * Defined by timer2.cpp and by timer2_ctc.cpp alike: a sketch that uses timer2
+ * and timer2_ctc fails to link, with this name in the linker's message,
+ * rather than have two objects drive one timer.
+ */
 extern uint8_t const kOneObjectOnTimer2;
 /*! \endcond */
 

@@ -35,9 +35,7 @@ else()
   set(check_standards gnu++11 c++17)
 endif()
 
-# Recursive, as a module has a folder of its own (docs/CodingStyle.md F-12). A test is named as
-# the class it tests and Test, or a family of functions and _test (Testing.md TS-5); the mock
-# and the cases of what must not compile are no tests of their own.
+# Recursive, as a module has a folder of its own (docs/coding-style.md F-12).
 file(GLOB_RECURSE library_sources CONFIGURE_DEPENDS src/atmega_timer/*.cpp)
 file(GLOB_RECURSE test_sources CONFIGURE_DEPENDS test/*Test.cpp test/*_test.cpp)
 list(FILTER test_sources EXCLUDE REGEX "/test/(mock|compile_fail)/")
@@ -78,7 +76,7 @@ function(add_variant name)
 endfunction()
 
 # timer1 and timer1_ctc, timer2 and timer2_ctc do not link into one program, as in a sketch
-# (ROADMAP.md, Decisions): the tests of the objects in CTC are a program of their own.
+# (docs/roadmap.md, Decisions): the tests of the objects in CTC are a program of their own.
 set(ctc_object_tests ${CMAKE_SOURCE_DIR}/test/Timer1/Timer1CtcTest.cpp
                      ${CMAKE_SOURCE_DIR}/test/Timer2/Timer2CtcTest.cpp)
 list(REMOVE_ITEM test_sources ${ctc_object_tests})
@@ -91,7 +89,7 @@ list(REMOVE_ITEM test_sources ${mega_object_tests} ${mega_ctc_object_tests})
 add_variant(default)
 add_variant(ctc TESTS ${ctc_object_tests})
 # The ATmega2560 of the Mega, whose compare outputs lie on other pins than the Uno's: every test
-# again, as for the ATmega328P (ROADMAP.md, A-4), and those of Timer3 to Timer5 (A-5).
+# again, as for the ATmega328P (docs/roadmap.md, A-4), and those of Timer3 to Timer5 (A-5).
 add_variant(mega DEFINES __AVR_ATmega2560__ TESTS ${test_sources} ${mega_object_tests})
 add_variant(mega_ctc DEFINES __AVR_ATmega2560__ TESTS ${ctc_object_tests}
                                                       ${mega_ctc_object_tests})

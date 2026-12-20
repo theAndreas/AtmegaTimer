@@ -9,9 +9,11 @@
 namespace atmega_timer {
 namespace {
 
-// The texts and the table of them lie in flash: a switch that returned F("...")
-// for each error would be turned by avr-gcc into a table of pointers that the
-// Uno copies into RAM.
+/*
+ * The texts and the table of them lie in flash: a switch that returned F("...")
+ * for each error would be turned by avr-gcc into a table of pointers that the
+ * Uno copies into RAM.
+ */
 char const kTextOk[] PROGMEM = "ok";
 char const kTextNotBegun[] PROGMEM = "not begun";
 char const kTextBegunAlready[] PROGMEM = "begun already";

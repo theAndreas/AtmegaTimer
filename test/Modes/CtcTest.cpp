@@ -1,10 +1,12 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Ctc on the registers of Timer2 in test/mock/avr/io.h, at the Uno's 16 MHz:
-// each test makes a timer of its own, on registers set back to those after a
-// reset. What every mode does alike, its states and its errors,
-// PhaseCorrectPwmTest shows; here what CTC does otherwise.
+/*
+ * Ctc on the registers of Timer2 in test/mock/avr/io.h, at the Uno's 16 MHz:
+ * each test makes a timer of its own, on registers set back to those after a
+ * reset. What every mode does alike, its states and its errors,
+ * PhaseCorrectPwmTest shows; here what CTC does otherwise.
+ */
 
 #include "atmega_timer/Modes/ctc.h"
 

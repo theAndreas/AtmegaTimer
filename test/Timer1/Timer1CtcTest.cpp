@@ -1,10 +1,12 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// timer1_ctc, Timer/Counter1 of the ATmega328P in CTC, at the Uno's 16 MHz:
-// what its traits give Ctc, its 16-bit counter, its two channels and its
-// interrupt. What CTC does on every timer alike CtcTest shows on Timer2. A
-// program of its own, as timer1_ctc does not link beside timer1.
+/*
+ * timer1_ctc, Timer/Counter1 of the ATmega328P in CTC, at the Uno's 16 MHz:
+ * what its traits give Ctc, its 16-bit counter, its two channels and its
+ * interrupt. What CTC does on every timer alike CtcTest shows on Timer2. A
+ * program of its own, as timer1_ctc does not link beside timer1.
+ */
 
 #include <avr/interrupt.h>
 #include <avr/io.h>

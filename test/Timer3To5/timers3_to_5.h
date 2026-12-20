@@ -1,12 +1,14 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The registers and pins of Timer3, Timer4 and Timer5 of the ATmega2560, for
-// the typed tests of Timer3To5Test and Timer3To5CtcTest: the three timers
-// differ in nothing but these, so one test of each behaviour runs on all
-// three. The pins are written down as the core's pins_arduino.h of the Mega
-// has them, not taken from the traits, so that a test shows a pin the traits
-// get wrong.
+/*
+ * The registers and pins of Timer3, Timer4 and Timer5 of the ATmega2560, for
+ * the typed tests of Timer3To5Test and Timer3To5CtcTest: the three timers
+ * differ in nothing but these, so one test of each behaviour runs on all
+ * three. The pins are written down as the core's pins_arduino.h of the Mega
+ * has them, not taken from the traits, so that a test shows a pin the traits
+ * get wrong.
+ */
 
 #ifndef ATMEGATIMER_TEST_TIMER3TO5_TIMERS3_TO_5_H_
 #define ATMEGATIMER_TEST_TIMER3TO5_TIMERS3_TO_5_H_

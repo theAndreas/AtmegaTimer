@@ -1,11 +1,13 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// timer3_ctc, timer4_ctc and timer5_ctc, Timer/Counter3 to 5 of the
-// ATmega2560 in CTC, at the Mega's 16 MHz: what their registers give the core,
-// the toggles of their three channels and their interrupts. One typed test for
-// the three, as Timer3To5Test is; what every 16-bit timer does alike in CTC,
-// Timer1CtcTest shows on Timer1.
+/*
+ * timer3_ctc, timer4_ctc and timer5_ctc, Timer/Counter3 to 5 of the
+ * ATmega2560 in CTC, at the Mega's 16 MHz: what their registers give the core,
+ * the toggles of their three channels and their interrupts. One typed test for
+ * the three, as Timer3To5Test is; what every 16-bit timer does alike in CTC,
+ * Timer1CtcTest shows on Timer1.
+ */
 
 #include <avr/interrupt.h>
 #include <avr/io.h>

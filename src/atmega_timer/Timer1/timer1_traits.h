@@ -55,8 +55,9 @@ struct Timer1Registers {
   static constexpr uint8_t kOverflowInterruptBit{TOIE1};
   /*! \brief The bit of TIFR1 that flags an overflow: TOV1. */
   static constexpr uint8_t kOverflowFlagBit{TOV1};
-  /*! \brief The bit of TIMSK1 that enables the input capture interrupt:
-   * ICIE1. */
+  /*!
+   * \brief The bit of TIMSK1 that enables the input capture interrupt: ICIE1.
+   */
   static constexpr uint8_t kCaptureInterruptBit{ICIE1};
   /*! \brief The bit of TIFR1 that flags the input capture: ICF1. */
   static constexpr uint8_t kCaptureFlagBit{ICF1};
@@ -65,7 +66,7 @@ struct Timer1Registers {
 
   /*!
    * \brief The compare output of a channel: its pin, its bits and its register.
-   * \tparam Which the channel, Channel::kA or Channel::kB
+   * \tparam Which The channel, Channel::kA or Channel::kB
    */
   template <Channel Which>
   struct CompareOutput;
@@ -119,9 +120,11 @@ using Timer1Traits = Timer16Traits<Timer1Registers>;
 namespace internal {
 
 /*! \cond */
-// Defined by timer1.cpp and by timer1_ctc.cpp alike: a sketch that uses timer1
-// and timer1_ctc fails to link, with this name in the linker's message,
-// rather than have two objects drive one timer.
+/*
+ * Defined by timer1.cpp and by timer1_ctc.cpp alike: a sketch that uses timer1
+ * and timer1_ctc fails to link, with this name in the linker's message,
+ * rather than have two objects drive one timer.
+ */
 extern uint8_t const kOneObjectOnTimer1;
 /*! \endcond */
 
