@@ -4,6 +4,12 @@ What changed in each version of AtmegaTimer, and what a user of the library has 
 What the next version brings is in `changelog.d/`, an entry for each change, until its release
 gathers them here: `make changelog`, with `VERSION=` for the first one.
 
+## v0.3.0
+
+A timer in CTC tells the step its counter is at: `GetCount()`, from 0 to `GetTop()`, in the steps
+`EnableCompareAt()` takes, so that an interrupt compares it with a point it set, without the
+division `Read()` makes for microseconds.
+
 ## v0.2.0
 
 A timer in CTC calls a function of its own at a point of the period, by the compare match
