@@ -44,6 +44,8 @@ TEST(StatusTest, HasATextForEachError) {
             "period out of range");
   EXPECT_EQ(std::string{TextOf(Error::kNoCallback)}, "no callback");
   EXPECT_EQ(std::string{TextOf(Error::kDutyOutOfRange)}, "duty out of range");
+  EXPECT_EQ(std::string{TextOf(Error::kPointOutOfRange)}, "point out of range");
+  EXPECT_EQ(std::string{TextOf(Error::kChannelTaken)}, "channel taken");
 }
 
 TEST(StatusTest, HasATextForAByteThatIsNoError) {

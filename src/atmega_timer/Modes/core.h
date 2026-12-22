@@ -92,6 +92,15 @@ constexpr uint32_t ClocksOfTheMicroseconds(uint32_t period) {
 constexpr uint32_t PeriodInClocks(uint32_t period) {
   return ClocksOfTheMilliseconds(period) + ClocksOfTheMicroseconds(period);
 }
+
+// Calls a callback that an interrupt reads, unless it is nullptr: read once,
+// as another interrupt may set it between a check and a call.
+inline void CallIfSet(Callback const volatile& callback) {
+  Callback const read{callback};
+  if (read != nullptr) {
+    read();
+  }
+}
 /*! \endcond */
 
 /*!
@@ -106,8 +115,8 @@ constexpr uint32_t PeriodInClocks(uint32_t period) {
  *                 longest period; `kStepsMax`, the most steps of the counter
  *                 that the clocks it counts of a period may take at one
  *                 prescaler; `TopOf()`, the top and the prescaler of a period;
- *                 and `ApplyChannels()`, which writes the compare value of each
- *                 channel for top().
+ *                 and `ApplyChannels(old_top)`, which writes the compare value
+ *                 of each channel for top(), given the top before.
  * \tparam Traits The Timer/Counter, as Timer2Traits gives it: `Counter`, the
  *                type of its counter, 8 or 16 bits; `TimeType`; `ClockSelect`,
  *                its prescalers, `kNoClock` at 0 and `kDivide1` at 1, the
@@ -343,6 +352,11 @@ class Core {
   // The prescaler the counter runs at now.
   ClockSelect clock_select() const { return clock_select_; }
 
+  // The prescaler of the period top() is of: the one that waits, if one does.
+  ClockSelect period_clock_select() const {
+    return PeriodWaits() ? waiting_clock_select_ : clock_select_;
+  }
+
   // The smallest prescaler at which clocks take at most the mode's kStepsMax
   // steps of the counter, or kNoClock where the largest takes more.
   static ClockSelect SmallestClockSelectFor(uint32_t clocks) {
@@ -421,10 +435,11 @@ class Core {
   bool PeriodWaits() const { return !Mode::kTopIsBuffered && period_waits_; }
 
   void ApplyPeriod(Counter top, ClockSelect clock_select) {
+    Counter const old_top{top_};
     clock_select_ = clock_select;
     top_ = top;
     Traits::Top() = top;
-    derived().ApplyChannels();
+    derived().ApplyChannels(old_top);
     if (state_ == State::kRunning) {
       SelectClock(clock_select_);
     }
@@ -437,10 +452,11 @@ class Core {
    */
   void DeferPeriod(Counter top, ClockSelect clock_select) {
     ClearBit(Traits::Timsk(), Mode::kInterruptBit);
+    Counter const old_top{top_};
     top_ = top;
     waiting_clock_select_ = clock_select;
     period_waits_ = true;
-    derived().ApplyChannels();
+    derived().ApplyChannels(old_top);
     EnableInterrupt();
   }
 

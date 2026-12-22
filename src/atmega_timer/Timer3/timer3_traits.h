@@ -81,6 +81,18 @@ struct Timer3Registers::CompareOutput<Channel::kA> {
   static constexpr uint8_t kToggleBit{COM3A0};
   /*! \brief OCR3A, its compare value. */
   static auto Compare() -> decltype((OCR3A)) { return OCR3A; }
+  /*!
+   * \brief The bit of TIMSK3 that enables its compare match interrupt: OCIE3A.
+   */
+  static constexpr uint8_t kCompareInterruptBit{OCIE3A};
+  /*! \brief The bit of TIFR3 that flags its compare match: OCF3A. */
+  static constexpr uint8_t kCompareFlagBit{OCF3A};
+  /*!
+   * \brief The function its compare match interrupt calls, or nullptr; in
+   *        timer3_compare_a.cpp with the interrupt, so that only a sketch that
+   *        sets one links them.
+   */
+  static Callback volatile& CompareCallback();
 };
 
 /*! \brief OC3B, channel B of Timer3. */
@@ -94,6 +106,18 @@ struct Timer3Registers::CompareOutput<Channel::kB> {
   static constexpr uint8_t kToggleBit{COM3B0};
   /*! \brief OCR3B, its compare value. */
   static auto Compare() -> decltype((OCR3B)) { return OCR3B; }
+  /*!
+   * \brief The bit of TIMSK3 that enables its compare match interrupt: OCIE3B.
+   */
+  static constexpr uint8_t kCompareInterruptBit{OCIE3B};
+  /*! \brief The bit of TIFR3 that flags its compare match: OCF3B. */
+  static constexpr uint8_t kCompareFlagBit{OCF3B};
+  /*!
+   * \brief The function its compare match interrupt calls, or nullptr; in
+   *        timer3_compare_b.cpp with the interrupt, so that only a sketch that
+   *        sets one links them.
+   */
+  static Callback volatile& CompareCallback();
 };
 
 /*! \brief OC3C, channel C of Timer3. */
@@ -107,6 +131,18 @@ struct Timer3Registers::CompareOutput<Channel::kC> {
   static constexpr uint8_t kToggleBit{COM3C0};
   /*! \brief OCR3C, its compare value. */
   static auto Compare() -> decltype((OCR3C)) { return OCR3C; }
+  /*!
+   * \brief The bit of TIMSK3 that enables its compare match interrupt: OCIE3C.
+   */
+  static constexpr uint8_t kCompareInterruptBit{OCIE3C};
+  /*! \brief The bit of TIFR3 that flags its compare match: OCF3C. */
+  static constexpr uint8_t kCompareFlagBit{OCF3C};
+  /*!
+   * \brief The function its compare match interrupt calls, or nullptr; in
+   *        timer3_compare_c.cpp with the interrupt, so that only a sketch that
+   *        sets one links them.
+   */
+  static Callback volatile& CompareCallback();
 };
 
 /*!

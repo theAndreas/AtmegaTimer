@@ -178,6 +178,18 @@ struct Timer2Traits::CompareOutput<Channel::kB> {
   static constexpr uint8_t kToggleBit{COM2B0};
   /*! \brief OCR2B, its compare value. */
   static auto Compare() -> decltype((OCR2B)) { return OCR2B; }
+  /*!
+   * \brief The bit of TIMSK2 that enables its compare match interrupt: OCIE2B.
+   */
+  static constexpr uint8_t kCompareInterruptBit{OCIE2B};
+  /*! \brief The bit of TIFR2 that flags its compare match: OCF2B. */
+  static constexpr uint8_t kCompareFlagBit{OCF2B};
+  /*!
+   * \brief The function its compare match interrupt calls, or nullptr; in
+   *        timer2_compare_b.cpp with the interrupt, so that only a sketch that
+   *        sets one links them.
+   */
+  static Callback volatile& CompareCallback();
 };
 
 namespace internal {

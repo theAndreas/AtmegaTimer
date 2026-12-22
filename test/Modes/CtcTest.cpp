@@ -10,9 +10,11 @@
 
 #include "atmega_timer/Modes/ctc.h"
 
+#include <avr/interrupt.h>
 #include <avr/io.h>
 #include <gtest/gtest.h>
 #include <stdint.h>
+#include <util/atomic.h>
 
 #include <string>
 
@@ -20,6 +22,7 @@
 #include "atmega_timer/Bit.h"
 #include "atmega_timer/Modes/core.h"
 #include "atmega_timer/Timer2/timer2_traits.h"
+#include "atmega_timer/attributes.h"
 #include "atmega_timer/status.h"
 #include "test/pins.h"
 #include "test/printers.h"  // IWYU pragma: keep
@@ -34,8 +37,19 @@ using TimeType = Timer::TimeType;
 constexpr uint8_t kClockSelectMask{0x07};
 
 int match_calls{0};
+int compare_calls{0};
 
 void CountMatch() { ++match_calls; }
+
+void CountCompare() { ++compare_calls; }
+
+// The timer of a test whose interrupt moves the point, for MovePoint().
+Timer* moving_timer{nullptr};
+
+// An interrupt that moves the point of channel B to step 50.
+void MovePoint() {
+  Discard(moving_timer->EnableCompareAt<Channel::kB>(50u, CountCompare));
+}
 
 bool BitIsSet(uint8_t reg, unsigned bit) {
   return Bit<uint8_t>::ReadBit(reg, static_cast<uint8_t>(bit));
@@ -55,11 +69,17 @@ void ResetTimer2() {
   TCNT2.Set(0, true);
   mock_pin_mode.fill(INPUT);
   match_calls = 0;
+  compare_calls = 0;
 }
 
 class CtcTest : public ::testing::Test {
  protected:
-  void SetUp() override { ResetTimer2(); }
+  void SetUp() override {
+    // The callback of a compare is the channel's, not the object's: one test
+    // must not leave it to the next.
+    timer().DisableCompare<Channel::kB>();
+    ResetTimer2();
+  }
 
   Timer& timer() { return timer_; }
 
@@ -289,6 +309,221 @@ TEST_F(CtcTest, ReadTakesTheCounterAsItStands) {
 
   ASSERT_TRUE(result.IsOk());
   EXPECT_EQ(result.GetValue(), 25u);
+}
+
+// At 1 ms the prescaler is 64, a step of the counter 4 us, and the top 249.
+TEST_F(CtcTest, EnableCompareSetsThePointAndEnablesItsInterrupt) {
+  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
+
+  EXPECT_EQ(timer().EnableCompare<Channel::kB>(500u, CountCompare), Error::kOk);
+
+  EXPECT_EQ(OCR2B, 125);
+  EXPECT_TRUE(BitIsSet(TIMSK2, OCIE2B));
+  // Written with a 1, which clears a match flagged before.
+  EXPECT_TRUE(BitIsSet(TIFR2, OCF2B));
+  // No pin: the channel gives an interrupt, not an output.
+  EXPECT_EQ(TCCR2A, 0x02);
+  EXPECT_EQ(mock_pin_mode[kOc2bPin], INPUT);
+}
+
+TEST_F(CtcTest, TheCompareMatchCallsItsCallback) {
+  ASSERT_EQ(timer().Begin(1000u, CountMatch), Error::kOk);
+  ASSERT_EQ(timer().EnableCompare<Channel::kB>(500u, CountCompare), Error::kOk);
+  ASSERT_EQ(timer().Start(), Error::kOk);
+
+  TIMER2_COMPB_vect();
+
+  EXPECT_EQ(compare_calls, 1);
+  EXPECT_EQ(match_calls, 0);
+}
+
+TEST_F(CtcTest, APointAtTheBottomIsTaken) {
+  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
+  OCR2B = 7;
+
+  EXPECT_EQ(timer().EnableCompare<Channel::kB>(0u, CountCompare), Error::kOk);
+
+  EXPECT_EQ(OCR2B, 0);
+}
+
+// 996 us are 249 steps, the top: the last step of the period.
+TEST_F(CtcTest, APointAtTheLastStepIsTaken) {
+  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
+
+  EXPECT_EQ(timer().EnableCompare<Channel::kB>(996u, CountCompare), Error::kOk);
+
+  EXPECT_EQ(OCR2B, 249);
+}
+
+TEST_F(CtcTest, APointAtThePeriodIsRefused) {
+  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
+  OCR2B = 7;
+
+  EXPECT_EQ(timer().EnableCompare<Channel::kB>(1000u, CountCompare),
+            Error::kPointOutOfRange);
+
+  EXPECT_EQ(OCR2B, 7);
+  EXPECT_FALSE(BitIsSet(TIMSK2, OCIE2B));
+}
+
+TEST_F(CtcTest, EnableCompareIsRefusedBeforeBegin) {
+  EXPECT_EQ(timer().EnableCompare<Channel::kB>(0u, CountCompare),
+            Error::kNotBegun);
+
+  EXPECT_EQ(TIMSK2, 0);
+}
+
+TEST_F(CtcTest, EnableCompareIsRefusedWithoutACallback) {
+  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
+
+  EXPECT_EQ(timer().EnableCompare<Channel::kB>(500u, nullptr),
+            Error::kNoCallback);
+
+  EXPECT_EQ(TIMSK2, 0);
+}
+
+TEST_F(CtcTest, EnableCompareIsRefusedOnAChannelThatToggles) {
+  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(timer().EnableToggle<Channel::kB>(), Error::kOk);
+
+  EXPECT_EQ(timer().EnableCompare<Channel::kB>(500u, CountCompare),
+            Error::kChannelTaken);
+
+  EXPECT_EQ(OCR2B, 0);
+  EXPECT_FALSE(BitIsSet(TIMSK2, OCIE2B));
+}
+
+TEST_F(CtcTest, EnableToggleIsRefusedOnAChannelWithACompare) {
+  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(timer().EnableCompare<Channel::kB>(500u, CountCompare), Error::kOk);
+
+  EXPECT_EQ(timer().EnableToggle<Channel::kB>(), Error::kChannelTaken);
+
+  EXPECT_EQ(OCR2B, 125);
+  EXPECT_FALSE(BitIsSet(TCCR2A, COM2B0));
+  EXPECT_EQ(mock_pin_mode[kOc2bPin], INPUT);
+}
+
+TEST_F(CtcTest, EnableCompareMovesThePointOfACompare) {
+  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(timer().EnableCompare<Channel::kB>(500u, CountMatch), Error::kOk);
+
+  EXPECT_EQ(timer().EnableCompare<Channel::kB>(100u, CountCompare), Error::kOk);
+  TIMER2_COMPB_vect();
+
+  EXPECT_EQ(OCR2B, 25);
+  EXPECT_EQ(compare_calls, 1);
+  EXPECT_EQ(match_calls, 0);
+}
+
+TEST_F(CtcTest, DisableCompareTurnsItsInterruptOffAndForgetsItsCallback) {
+  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(timer().EnableCompare<Channel::kB>(500u, CountCompare), Error::kOk);
+
+  timer().DisableCompare<Channel::kB>();
+  // A match flagged before the interrupt went off.
+  TIMER2_COMPB_vect();
+
+  EXPECT_FALSE(BitIsSet(TIMSK2, OCIE2B));
+  EXPECT_EQ(compare_calls, 0);
+}
+
+TEST_F(CtcTest, AChannelWhoseCompareIsDisabledToggles) {
+  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(timer().EnableCompare<Channel::kB>(500u, CountCompare), Error::kOk);
+  timer().DisableCompare<Channel::kB>();
+
+  EXPECT_EQ(timer().EnableToggle<Channel::kB>(), Error::kOk);
+}
+
+TEST_F(CtcTest, GetTopIsTheLastStepOfThePeriod) {
+  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
+
+  EXPECT_EQ(timer().GetTop(), 249);
+}
+
+TEST_F(CtcTest, EnableCompareAtTakesAStepOfTheCounter) {
+  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
+
+  EXPECT_EQ(timer().EnableCompareAt<Channel::kB>(200u, CountCompare),
+            Error::kOk);
+
+  EXPECT_EQ(OCR2B, 200);
+  EXPECT_TRUE(BitIsSet(TIMSK2, OCIE2B));
+  EXPECT_TRUE(BitIsSet(TIFR2, OCF2B));
+}
+
+TEST_F(CtcTest, EnableCompareAtTakesTheTop) {
+  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
+
+  EXPECT_EQ(timer().EnableCompareAt<Channel::kB>(249u, CountCompare),
+            Error::kOk);
+
+  EXPECT_EQ(OCR2B, 249);
+}
+
+TEST_F(CtcTest, EnableCompareAtRefusesAStepBeyondTheTop) {
+  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
+
+  EXPECT_EQ(timer().EnableCompareAt<Channel::kB>(250u, CountCompare),
+            Error::kPointOutOfRange);
+
+  EXPECT_FALSE(BitIsSet(TIMSK2, OCIE2B));
+}
+
+TEST_F(CtcTest, EnableCompareAtIsRefusedAsEnableCompareIs) {
+  EXPECT_EQ(timer().EnableCompareAt<Channel::kB>(0u, CountCompare),
+            Error::kNotBegun);
+  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
+  EXPECT_EQ(timer().EnableCompareAt<Channel::kB>(0u, nullptr),
+            Error::kNoCallback);
+  ASSERT_EQ(timer().EnableToggle<Channel::kB>(), Error::kOk);
+  EXPECT_EQ(timer().EnableCompareAt<Channel::kB>(0u, CountCompare),
+            Error::kChannelTaken);
+}
+
+// 125 of the 250 steps at 1 ms are 100 of the 200 at 100 us.
+TEST_F(CtcTest, SetPeriodKeepsTheShareOfThePoint) {
+  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(timer().EnableCompare<Channel::kB>(500u, CountCompare), Error::kOk);
+
+  ASSERT_EQ(timer().SetPeriod(100u), Error::kOk);
+
+  EXPECT_EQ(OCR2B, 100);
+}
+
+// The last step of the old period is the last of the new one.
+TEST_F(CtcTest, SetPeriodKeepsAPointAtTheTopAtTheTop) {
+  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(timer().EnableCompareAt<Channel::kB>(249u, CountCompare),
+            Error::kOk);
+
+  ASSERT_EQ(timer().SetPeriod(100u), Error::kOk);
+
+  EXPECT_EQ(OCR2B, 199);
+}
+
+// A channel without a compare has no point to keep: its compare value stays.
+TEST_F(CtcTest, SetPeriodLeavesAChannelWithoutACompare) {
+  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
+  OCR2B = 125;
+
+  ASSERT_EQ(timer().SetPeriod(100u), Error::kOk);
+
+  EXPECT_EQ(OCR2B, 125);
+}
+
+// An interrupt that moves the point while SetPeriod() divides keeps its step,
+// which is of the new top already.
+TEST_F(CtcTest, SetPeriodKeepsAPointThatAnInterruptMovedMeanwhile) {
+  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(timer().EnableCompare<Channel::kB>(500u, CountCompare), Error::kOk);
+  moving_timer = &timer();
+  MockInterruptBeforeAtomicBlock() = MovePoint;
+
+  ASSERT_EQ(timer().SetPeriod(100u), Error::kOk);
+
+  EXPECT_EQ(OCR2B, 50);
 }
 
 }  // namespace

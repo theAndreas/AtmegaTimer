@@ -96,6 +96,18 @@ struct Timer1Registers::CompareOutput<Channel::kA> {
   static constexpr uint8_t kToggleBit{COM1A0};
   /*! \brief OCR1A, its compare value. */
   static auto Compare() -> decltype((OCR1A)) { return OCR1A; }
+  /*!
+   * \brief The bit of TIMSK1 that enables its compare match interrupt: OCIE1A.
+   */
+  static constexpr uint8_t kCompareInterruptBit{OCIE1A};
+  /*! \brief The bit of TIFR1 that flags its compare match: OCF1A. */
+  static constexpr uint8_t kCompareFlagBit{OCF1A};
+  /*!
+   * \brief The function its compare match interrupt calls, or nullptr; in
+   *        timer1_compare_a.cpp with the interrupt, so that only a sketch that
+   *        sets one links them.
+   */
+  static Callback volatile& CompareCallback();
 };
 
 /*! \brief OC1B, channel B of Timer1. */
@@ -109,6 +121,18 @@ struct Timer1Registers::CompareOutput<Channel::kB> {
   static constexpr uint8_t kToggleBit{COM1B0};
   /*! \brief OCR1B, its compare value. */
   static auto Compare() -> decltype((OCR1B)) { return OCR1B; }
+  /*!
+   * \brief The bit of TIMSK1 that enables its compare match interrupt: OCIE1B.
+   */
+  static constexpr uint8_t kCompareInterruptBit{OCIE1B};
+  /*! \brief The bit of TIFR1 that flags its compare match: OCF1B. */
+  static constexpr uint8_t kCompareFlagBit{OCF1B};
+  /*!
+   * \brief The function its compare match interrupt calls, or nullptr; in
+   *        timer1_compare_b.cpp with the interrupt, so that only a sketch that
+   *        sets one links them.
+   */
+  static Callback volatile& CompareCallback();
 };
 
 /*!
