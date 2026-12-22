@@ -223,6 +223,13 @@ class Ctc
   Counter GetTop() const { return this->top(); }
 
   /*!
+   * \brief The step the counter is at, from 0 to GetTop().
+   * \details In steps, as EnableCompareAt() takes them, so that an interrupt
+   *          compares it with a point without a division, as Read() makes.
+   */
+  Counter GetCount() const { return Base::Load(Traits::Tcnt()); }
+
+  /*!
    * \brief The time since the counter was last at 0, in steps of the prescaled
    *        clock.
    * \return The time in microseconds, or Error::kNotRunning
