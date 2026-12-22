@@ -3,7 +3,8 @@
 //
 /*
  * Checks the timers where only the AVR shows it: the callbacks of a period,
- * a new period while a timer runs, the time read, and what a channel puts out.
+ * a new period while a timer runs, the time read, the compare at a point of
+ * the period, and what a channel puts out.
  * Each check prints a line, pass or FAIL, and the run ends with the number
  * that failed; SelfCheck*.expected is what a correct run prints.
  *
@@ -32,6 +33,7 @@
 
 namespace {
 
+using atmega_timer::Channel;
 using atmega_timer::Status;
 
 constexpr uint32_t kBaudRate{115200};
@@ -145,9 +147,52 @@ void CheckNewPeriod(Timer& timer, __FlashStringHelper const* name) {
          F("calls back 200 times in 100 ms after a new period"), counted);
 }
 
-#ifdef ATMEGATIMER_ON_A_BOARD
-using atmega_timer::Channel;
+#ifndef ATMEGATIMER_PWM
+// The point of a compare: half the period.
+constexpr uint16_t kPoint{kPeriod / 2u};
+// From the point to the end of the period: the interrupt comes a few
+// microseconds after the match.
+constexpr Range kTimeOfThePoint{kPoint, kPeriod - 1u};
 
+// Written by the interrupt of the compare, read here in a critical section.
+uint16_t volatile compare_calls{0};
+uint16_t volatile compare_time{0};
+
+// Counts the calls of the compare and reads the time it comes at.
+template <typename Timer, Timer* Object>
+void OnPoint() {
+  ++compare_calls;
+  atmega_timer::Result<typename Timer::TimeType> const time{Object->Read()};
+  // Within the period of 1000 us, which 16 bits hold.
+  compare_time = static_cast<uint16_t>(time.GetValue());
+}
+
+// The compare of channel B at half the period, once a period.
+template <typename Timer, Timer* Object>
+void CheckCompare(__FlashStringHelper const* name) {
+  Expect(Object->template EnableCompare<Channel::kB>(kPoint,
+                                                     OnPoint<Timer, Object>),
+         name, F("EnableCompare()"));
+  ATOMIC_BLOCK(ATOMIC_RESTORESTATE) { compare_calls = 0; }
+  Expect(Object->Start(), name, F("Start()"));
+  Wait(kWindow);
+  uint16_t counted{0};
+  uint16_t time{0};
+  ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
+    counted = compare_calls;
+    time = compare_time;
+  }
+  Expect(Object->Stop(), name, F("Stop()"));
+  Object->template DisableCompare<Channel::kB>();
+
+  Report(IsIn(counted, kCallsInTheWindow), name,
+         F("calls the compare 100 times in 100 ms"), counted);
+  Report(IsIn(time, kTimeOfThePoint), name, F("calls the compare at its point"),
+         time);
+}
+#endif
+
+#ifdef ATMEGATIMER_ON_A_BOARD
 // The pins the outputs are wired to.
 constexpr uint8_t kTimer1Input{2};
 constexpr uint8_t kTimer2Input{4};
@@ -253,8 +298,12 @@ void setup() {
   CheckOutput(atmega_timer::timer1, F("timer1"), kTimer1Input);
 #else
   CheckTimer(atmega_timer::timer2_ctc, F("timer2_ctc"));
+  CheckCompare<atmega_timer::Timer2Ctc, &atmega_timer::timer2_ctc>(
+      F("timer2_ctc"));
 #ifdef ATMEGATIMER_ON_A_BOARD
   CheckTimer(atmega_timer::timer1_ctc, F("timer1_ctc"));
+  CheckCompare<atmega_timer::Timer1Ctc, &atmega_timer::timer1_ctc>(
+      F("timer1_ctc"));
   CheckOutput(atmega_timer::timer2_ctc, F("timer2_ctc"), kTimer2Input);
   CheckOutput(atmega_timer::timer1_ctc, F("timer1_ctc"), kTimer1Input);
 #endif
