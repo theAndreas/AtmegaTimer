@@ -32,8 +32,11 @@ using TimeType = Timer1Ctc::TimeType;
 constexpr uint8_t kClockSelectMask{0x07};
 
 int match_calls{0};
+int compare_calls{0};
 
 void CountMatch() { ++match_calls; }
+
+void CountCompare() { ++compare_calls; }
 
 bool BitIsSet(uint8_t reg, unsigned bit) {
   return Bit<uint8_t>::ReadBit(reg, static_cast<uint8_t>(bit));
@@ -54,11 +57,18 @@ void ResetTimer1() {
   TCNT1.Set(0, true);
   mock_pin_mode.fill(INPUT);
   match_calls = 0;
+  compare_calls = 0;
 }
 
 class Timer1CtcTest : public ::testing::Test {
  protected:
-  void SetUp() override { ResetTimer1(); }
+  void SetUp() override {
+    // The callback of a compare is the channel's, not the object's: one test
+    // must not leave it to the next.
+    timer().DisableCompare<Channel::kA>();
+    timer().DisableCompare<Channel::kB>();
+    ResetTimer1();
+  }
 
   Timer1Ctc& timer() { return timer_; }
 
@@ -206,6 +216,111 @@ TEST_F(Timer1CtcTest, TheInputCaptureInterruptCallsTheCallbackOfTimer1Ctc) {
   TIMER1_CAPT_vect();
 
   EXPECT_EQ(match_calls, 1);
+}
+
+// At 1250 us the prescaler is 1, the top 19999: LedCube's 800 layers a second.
+TEST_F(Timer1CtcTest, EnableCompareOfChannelAUsesOcr1aAndItsInterrupt) {
+  ASSERT_EQ(timer().Begin(1250u), Error::kOk);
+
+  EXPECT_EQ(timer().EnableCompare<Channel::kA>(1000u, CountCompare),
+            Error::kOk);
+
+  EXPECT_EQ(OCR1A, 16000);
+  EXPECT_TRUE(BitIsSet(TIMSK1, OCIE1A));
+  EXPECT_TRUE(BitIsSet(TIFR1, OCF1A));
+  EXPECT_FALSE(BitIsSet(TIMSK1, OCIE1B));
+}
+
+TEST_F(Timer1CtcTest, EnableCompareOfChannelBUsesOcr1bAndItsInterrupt) {
+  ASSERT_EQ(timer().Begin(1250u), Error::kOk);
+
+  EXPECT_EQ(timer().EnableCompare<Channel::kB>(1000u, CountCompare),
+            Error::kOk);
+
+  EXPECT_EQ(OCR1B, 16000);
+  EXPECT_TRUE(BitIsSet(TIMSK1, OCIE1B));
+  EXPECT_TRUE(BitIsSet(TIFR1, OCF1B));
+  EXPECT_FALSE(BitIsSet(TIMSK1, OCIE1A));
+}
+
+TEST_F(Timer1CtcTest, APointAtThePeriodIsRefused) {
+  ASSERT_EQ(timer().Begin(1250u), Error::kOk);
+
+  EXPECT_EQ(timer().EnableCompare<Channel::kA>(1250u, CountCompare),
+            Error::kPointOutOfRange);
+}
+
+// 268436 ms are 4294976000 clocks at 16 MHz, 8704 beyond 32 bits: cut to
+// them, the point would fall within the period.
+TEST_F(Timer1CtcTest, APointWhoseClocksExceed32BitsIsRefused) {
+  ASSERT_EQ(timer().Begin(1250u), Error::kOk);
+
+  EXPECT_EQ(timer().EnableCompare<Channel::kA>(268436000u, CountCompare),
+            Error::kPointOutOfRange);
+}
+
+TEST_F(Timer1CtcTest, EachChannelCallsItsOwnCallback) {
+  ASSERT_EQ(timer().Begin(1250u), Error::kOk);
+  ASSERT_EQ(timer().EnableCompare<Channel::kA>(100u, CountMatch), Error::kOk);
+  ASSERT_EQ(timer().EnableCompare<Channel::kB>(200u, CountCompare), Error::kOk);
+
+  TIMER1_COMPA_vect();
+  TIMER1_COMPB_vect();
+  TIMER1_COMPB_vect();
+
+  EXPECT_EQ(match_calls, 1);
+  EXPECT_EQ(compare_calls, 2);
+}
+
+TEST_F(Timer1CtcTest, EnableCompareAtTakesAStepOfTheSixteenBitCounter) {
+  ASSERT_EQ(timer().Begin(1250u), Error::kOk);
+
+  EXPECT_EQ(timer().GetTop(), 19999);
+  EXPECT_EQ(timer().EnableCompareAt<Channel::kB>(19999u, CountCompare),
+            Error::kOk);
+  EXPECT_EQ(OCR1B, 19999);
+  EXPECT_EQ(timer().EnableCompareAt<Channel::kB>(20000u, CountCompare),
+            Error::kPointOutOfRange);
+}
+
+// While it runs, the period waits for the top; the point keeps its share at
+// once, as the compare values are not buffered in CTC either.
+TEST_F(Timer1CtcTest, SetPeriodWhileRunningKeepsTheShareOfThePoint) {
+  ASSERT_EQ(timer().Begin(1250u), Error::kOk);
+  ASSERT_EQ(timer().EnableCompareAt<Channel::kB>(10000u, CountCompare),
+            Error::kOk);
+  ASSERT_EQ(timer().Start(), Error::kOk);
+
+  ASSERT_EQ(timer().SetPeriod(2500u), Error::kOk);
+
+  EXPECT_EQ(OCR1B, 20000);
+  EXPECT_EQ(timer().GetTop(), 39999);
+}
+
+// The longest period has 65536 steps, one more than 16 bits hold; 64 us less
+// is a step less at the prescaler of 1024.
+TEST_F(Timer1CtcTest, SetPeriodKeepsTheShareOfAPointAtTheLongestPeriod) {
+  ASSERT_EQ(timer().Begin(Timer1Ctc::kPeriodMax), Error::kOk);
+  ASSERT_EQ(timer().EnableCompareAt<Channel::kA>(65535u, CountCompare),
+            Error::kOk);
+
+  ASSERT_EQ(timer().SetPeriod(Timer1Ctc::kPeriodMax - 64u), Error::kOk);
+
+  EXPECT_EQ(timer().GetTop(), 65534);
+  EXPECT_EQ(OCR1A, 65534);
+}
+
+// While a new period waits for the top, a point is of the new one: at 10 ms
+// the prescaler is 8, so 5 ms are 10000 steps, beyond the 1 ms of before.
+TEST_F(Timer1CtcTest, EnableCompareTakesThePeriodThatWaits) {
+  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().SetPeriod(10000u), Error::kOk);
+
+  EXPECT_EQ(timer().EnableCompare<Channel::kB>(5000u, CountCompare),
+            Error::kOk);
+
+  EXPECT_EQ(OCR1B, 10000);
 }
 
 }  // namespace

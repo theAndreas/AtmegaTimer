@@ -222,8 +222,9 @@ class PhaseCorrectPwm
     return static_cast<Counter>((product + internal::kDutyRounding) / kDutyMax);
   }
 
-  // The duty of each channel at the top, for Base when the period changes.
-  void ApplyChannels() { ApplyDuties(ChannelIndex<0u>{}); }
+  // The duty of each channel at the top, for Base when the period changes,
+  // from the duty kept rather than from the top before.
+  void ApplyChannels(Counter /*old_top*/) { ApplyDuties(ChannelIndex<0u>{}); }
 
   // The duty of each channel at the top, from the one at Index on.
   template <uint8_t Index>

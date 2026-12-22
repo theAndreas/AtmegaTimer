@@ -30,7 +30,9 @@ enum class Error : uint8_t {
   kNotStopped,       /*!< The timer was not stopped by Stop(). */
   kPeriodOutOfRange, /*!< The period is not in range, see SetPeriod(). */
   kNoCallback,       /*!< The callback is nullptr. */
-  kDutyOutOfRange    /*!< The duty is above kDutyMax. */
+  kDutyOutOfRange,   /*!< The duty is above kDutyMax. */
+  kPointOutOfRange,  /*!< The point lies at or beyond the period. */
+  kChannelTaken      /*!< The channel toggles or has a compare already. */
 };
 
 /*!

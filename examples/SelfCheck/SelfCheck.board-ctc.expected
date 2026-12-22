@@ -1,9 +1,13 @@
 pass: timer2_ctc calls back 100 times in 100 ms
 pass: timer2_ctc reads a time within the period
 pass: timer2_ctc calls back 200 times in 100 ms after a new period
+pass: timer2_ctc calls the compare 100 times in 100 ms
+pass: timer2_ctc calls the compare at its point
 pass: timer1_ctc calls back 100 times in 100 ms
 pass: timer1_ctc reads a time within the period
 pass: timer1_ctc calls back 200 times in 100 ms after a new period
+pass: timer1_ctc calls the compare 100 times in 100 ms
+pass: timer1_ctc calls the compare at its point
 pass: timer2_ctc puts out the high time
 pass: timer2_ctc puts out the low time
 pass: timer1_ctc puts out the high time

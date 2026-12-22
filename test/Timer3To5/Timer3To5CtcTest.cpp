@@ -29,25 +29,37 @@ namespace atmega_timer {
 namespace {
 
 int match_calls{0};
+int compare_calls{0};
 
 void CountMatch() { ++match_calls; }
+
+void CountCompare() { ++compare_calls; }
 
 struct Timer3CtcCase : Timer3Case {
   using Timer = Timer3Ctc;
   static Timer& Object() { return timer3_ctc; }
   static void Interrupt() { TIMER3_CAPT_vect(); }
+  static void CompareA() { TIMER3_COMPA_vect(); }
+  static void CompareB() { TIMER3_COMPB_vect(); }
+  static void CompareC() { TIMER3_COMPC_vect(); }
 };
 
 struct Timer4CtcCase : Timer4Case {
   using Timer = Timer4Ctc;
   static Timer& Object() { return timer4_ctc; }
   static void Interrupt() { TIMER4_CAPT_vect(); }
+  static void CompareA() { TIMER4_COMPA_vect(); }
+  static void CompareB() { TIMER4_COMPB_vect(); }
+  static void CompareC() { TIMER4_COMPC_vect(); }
 };
 
 struct Timer5CtcCase : Timer5Case {
   using Timer = Timer5Ctc;
   static Timer& Object() { return timer5_ctc; }
   static void Interrupt() { TIMER5_CAPT_vect(); }
+  static void CompareA() { TIMER5_COMPA_vect(); }
+  static void CompareB() { TIMER5_COMPB_vect(); }
+  static void CompareC() { TIMER5_COMPC_vect(); }
 };
 
 class CaseNames {
@@ -62,9 +74,15 @@ template <typename Case>
 class Timer3To5CtcTest : public ::testing::Test {
  protected:
   void SetUp() override {
+    // The callback of a compare is the channel's, not the object's: one test
+    // must not leave it to the next.
+    timer_.template DisableCompare<Channel::kA>();
+    timer_.template DisableCompare<Channel::kB>();
+    timer_.template DisableCompare<Channel::kC>();
     ResetRegisters<Case>();
     mock_pin_mode.fill(INPUT);
     match_calls = 0;
+    compare_calls = 0;
   }
 
   typename Case::Timer& timer() { return timer_; }
@@ -175,6 +193,69 @@ TYPED_TEST(Timer3To5CtcTest,
   TypeParam::Interrupt();
 
   EXPECT_EQ(match_calls, 1);
+}
+
+// At 1 ms the prescaler is 1 and the top 15999; OCIEnA to OCIEnC are bits 1
+// to 3 of TIMSKn, OCFnA to OCFnC the same of TIFRn.
+TYPED_TEST(Timer3To5CtcTest, EnableCompareOfChannelAUsesOcrnaAndItsInterrupt) {
+  ASSERT_EQ(this->timer().Begin(1000u), Error::kOk);
+
+  EXPECT_EQ(
+      this->timer().template EnableCompare<Channel::kA>(500u, CountCompare),
+      Error::kOk);
+
+  EXPECT_EQ(TypeParam::OcrA(), 8000);
+  EXPECT_EQ(TypeParam::Timsk(), 0x02);
+  EXPECT_EQ(TypeParam::Tifr(), 0x02);
+}
+
+TYPED_TEST(Timer3To5CtcTest, EnableCompareOfChannelBUsesOcrnbAndItsInterrupt) {
+  ASSERT_EQ(this->timer().Begin(1000u), Error::kOk);
+
+  EXPECT_EQ(
+      this->timer().template EnableCompare<Channel::kB>(500u, CountCompare),
+      Error::kOk);
+
+  EXPECT_EQ(TypeParam::OcrB(), 8000);
+  EXPECT_EQ(TypeParam::Timsk(), 0x04);
+  EXPECT_EQ(TypeParam::Tifr(), 0x04);
+}
+
+TYPED_TEST(Timer3To5CtcTest, EnableCompareOfChannelCUsesOcrncAndItsInterrupt) {
+  ASSERT_EQ(this->timer().Begin(1000u), Error::kOk);
+
+  EXPECT_EQ(
+      this->timer().template EnableCompare<Channel::kC>(500u, CountCompare),
+      Error::kOk);
+
+  EXPECT_EQ(TypeParam::OcrC(), 8000);
+  EXPECT_EQ(TypeParam::Timsk(), 0x08);
+  EXPECT_EQ(TypeParam::Tifr(), 0x08);
+}
+
+TYPED_TEST(Timer3To5CtcTest, EachCompareInterruptCallsItsChannelsCallback) {
+  ASSERT_EQ(this->timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(this->timer().template EnableCompare<Channel::kA>(100u, CountMatch),
+            Error::kOk);
+  ASSERT_EQ(
+      this->timer().template EnableCompare<Channel::kC>(300u, CountCompare),
+      Error::kOk);
+
+  TypeParam::CompareA();
+  TypeParam::CompareB();
+  TypeParam::CompareC();
+
+  EXPECT_EQ(match_calls, 1);
+  EXPECT_EQ(compare_calls, 1);
+}
+
+TYPED_TEST(Timer3To5CtcTest, EnableCompareOfChannelCIsRefusedWhileItToggles) {
+  ASSERT_EQ(this->timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(this->timer().template EnableToggle<Channel::kC>(), Error::kOk);
+
+  EXPECT_EQ(
+      this->timer().template EnableCompare<Channel::kC>(500u, CountCompare),
+      Error::kChannelTaken);
 }
 
 }  // namespace

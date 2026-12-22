@@ -81,6 +81,18 @@ struct Timer5Registers::CompareOutput<Channel::kA> {
   static constexpr uint8_t kToggleBit{COM5A0};
   /*! \brief OCR5A, its compare value. */
   static auto Compare() -> decltype((OCR5A)) { return OCR5A; }
+  /*!
+   * \brief The bit of TIMSK5 that enables its compare match interrupt: OCIE5A.
+   */
+  static constexpr uint8_t kCompareInterruptBit{OCIE5A};
+  /*! \brief The bit of TIFR5 that flags its compare match: OCF5A. */
+  static constexpr uint8_t kCompareFlagBit{OCF5A};
+  /*!
+   * \brief The function its compare match interrupt calls, or nullptr; in
+   *        timer5_compare_a.cpp with the interrupt, so that only a sketch that
+   *        sets one links them.
+   */
+  static Callback volatile& CompareCallback();
 };
 
 /*! \brief OC5B, channel B of Timer5. */
@@ -94,6 +106,18 @@ struct Timer5Registers::CompareOutput<Channel::kB> {
   static constexpr uint8_t kToggleBit{COM5B0};
   /*! \brief OCR5B, its compare value. */
   static auto Compare() -> decltype((OCR5B)) { return OCR5B; }
+  /*!
+   * \brief The bit of TIMSK5 that enables its compare match interrupt: OCIE5B.
+   */
+  static constexpr uint8_t kCompareInterruptBit{OCIE5B};
+  /*! \brief The bit of TIFR5 that flags its compare match: OCF5B. */
+  static constexpr uint8_t kCompareFlagBit{OCF5B};
+  /*!
+   * \brief The function its compare match interrupt calls, or nullptr; in
+   *        timer5_compare_b.cpp with the interrupt, so that only a sketch that
+   *        sets one links them.
+   */
+  static Callback volatile& CompareCallback();
 };
 
 /*! \brief OC5C, channel C of Timer5. */
@@ -107,6 +131,18 @@ struct Timer5Registers::CompareOutput<Channel::kC> {
   static constexpr uint8_t kToggleBit{COM5C0};
   /*! \brief OCR5C, its compare value. */
   static auto Compare() -> decltype((OCR5C)) { return OCR5C; }
+  /*!
+   * \brief The bit of TIMSK5 that enables its compare match interrupt: OCIE5C.
+   */
+  static constexpr uint8_t kCompareInterruptBit{OCIE5C};
+  /*! \brief The bit of TIFR5 that flags its compare match: OCF5C. */
+  static constexpr uint8_t kCompareFlagBit{OCF5C};
+  /*!
+   * \brief The function its compare match interrupt calls, or nullptr; in
+   *        timer5_compare_c.cpp with the interrupt, so that only a sketch that
+   *        sets one links them.
+   */
+  static Callback volatile& CompareCallback();
 };
 
 /*!
