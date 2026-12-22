@@ -20,7 +20,9 @@ comes in which order.
 | `timer5` | phase and frequency correct PWM, ICR5 the top | none | pin 46 (A), pin 45 (B), pin 44 (C) | 8388607 us, about 8.4 s | `Servo`, from its first servo on; `analogWrite()` on pins 44, 45 and 46 |
 
 Each timer has an object in CTC as well, `timer1_ctc` to `timer5_ctc`, whose channels toggle
-their pins rather than give a PWM; a sketch takes one of the two objects of a timer. Timer3 to
+their pins rather than give a PWM, or call a function of their own at a point of the period,
+as `timer1_ctc.EnableCompare<Channel::kB>(500, OnHalf)` does for a software PWM on any pin; a
+sketch takes one of the two objects of a timer. Timer3 to
 Timer5 are the ATmega2560's alone: on the Uno their headers declare nothing. `Servo` takes the
 timers of the Mega in the order Timer5, Timer1, Timer3, Timer4, twelve servos each, so a sketch
 with up to twelve servos leaves Timer1, Timer3 and Timer4 free.
