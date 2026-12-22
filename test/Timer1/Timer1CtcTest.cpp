@@ -272,6 +272,14 @@ TEST_F(Timer1CtcTest, EachChannelCallsItsOwnCallback) {
   EXPECT_EQ(compare_calls, 2);
 }
 
+TEST_F(Timer1CtcTest, GetCountReadsBothBytesOfTheCounter) {
+  ASSERT_EQ(timer().Begin(1250u), Error::kOk);
+  ASSERT_EQ(timer().Start(), Error::kOk);
+  TCNT1.Set(19000, true);
+
+  EXPECT_EQ(timer().GetCount(), 19000);
+}
+
 TEST_F(Timer1CtcTest, EnableCompareAtTakesAStepOfTheSixteenBitCounter) {
   ASSERT_EQ(timer().Begin(1250u), Error::kOk);
 

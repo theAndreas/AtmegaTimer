@@ -442,6 +442,16 @@ TEST_F(CtcTest, GetTopIsTheLastStepOfThePeriod) {
   EXPECT_EQ(timer().GetTop(), 249);
 }
 
+// In steps of the counter, as GetTop() and EnableCompareAt() take them: no
+// division, for an interrupt to compare with a point it set.
+TEST_F(CtcTest, GetCountIsTheStepOfTheCounter) {
+  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(timer().Start(), Error::kOk);
+  TCNT2.Set(200, true);
+
+  EXPECT_EQ(timer().GetCount(), 200);
+}
+
 TEST_F(CtcTest, EnableCompareAtTakesAStepOfTheCounter) {
   ASSERT_EQ(timer().Begin(1000u), Error::kOk);
 
