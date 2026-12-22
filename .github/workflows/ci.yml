@@ -184,12 +184,15 @@ jobs:
         with:
           submodules: recursive
 
-      # simavr, and for a target CMake builds, CMake and the toolchain apt-packages.txt names.
-      - name: Install simavr and the toolchain
+      # What simavr is built with and loads an ELF by, and for a target CMake builds, CMake and
+      # the toolchain apt-packages.txt names.
+      - name: Install the toolchain
         uses: ./.github/actions/apt-install
         with:
-          packages: simavr cmake ninja-build
+          packages: libelf-dev pkg-config cmake ninja-build
           file: .devcontainer/apt-packages.txt
+
+      - uses: ./.github/actions/simavr
 
       - uses: ./.github/actions/target-setup
 

@@ -34,15 +34,15 @@ expected_of() {
 }
 
 # Prints what the sketch sent on the UART, and returns the exit status of simavr: 124 if it did
-# not end in time. simavr writes the UART to stderr, a line in color with CR LF shown as "..",
-# and its own messages to stdout.
+# not end in time. The simavr of .devcontainer/simavr.sh writes the UART to stdout, a line in
+# color with the CR of CR LF shown as ".", and what it loads to stderr.
 run_in_simavr() {
   local elf="$1"
   local uart
   local status=0
   uart="$(timeout "${TIMEOUT_SECONDS}" simavr -m "${SIMAVR_MCU}" -f "${SIMAVR_FREQUENCY}" \
-    "${elf}" 2>&1 >/dev/null)" || status=$?
-  sed -e 's/\x1b\[[0-9;]*m//g' -e 's/\.\.$//' <<< "${uart}" \
+    "${elf}" 2>/dev/null)" || status=$?
+  sed -e 's/\x1b\[[0-9;]*m//g' -e 's/\.$//' <<< "${uart}" \
     | grep -v '^$' || true
   return "${status}"
 }

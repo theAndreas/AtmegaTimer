@@ -16,7 +16,7 @@ another container is lost with that container.
 | Tool | What for |
 |---|---|
 | `arduino-cli` with the core of `tools/project.sh` | the library and its examples with the real toolchain, pinned as in CI |
-| `simavr` | `examples/SelfCheck` as the board runs it: `tools/self_check.sh` |
+| `simavr`, built at `ARG SIMAVR_COMMIT` | `examples/SelfCheck` as the board runs it: `tools/self_check.sh` |
 | `g++`, `gdb` (from the base image) | the tests on the host, and what `tools/project.sh` prepares |
 | `cmake`, `ninja`, GoogleTest | the tests on the host: `cmake --workflow --preset default` |
 | `uv` | the Python tools that `uv.lock` pins, in `.venv-devcontainer`: clang-format, clang-tidy, cpplint, gcovr, shellcheck, actionlint, ruff, copier |
@@ -143,6 +143,13 @@ takes them from apt.llvm.org, which keeps only the newest build of a release bra
 archive's signature against the fingerprint in the script. Within a major version LLVM keeps its
 ABI. When `uv.lock` moves clang-tidy to the next major version, `make tidy` says so, and
 `LLVM_MAJOR` follows it, as does the path in `.clangd`.
+
+simavr is built from its sources at a commit, `ARG SIMAVR_REPOSITORY` and `ARG SIMAVR_COMMIT`, by
+`simavr.sh`, and CI builds the same through the action `simavr`: Ubuntu's 1.6 and simavr's own
+branch until its pull request 620 run a timer in CTC with ICR as its top as if OCRnA were, so a
+sketch on such a timer sees no interrupt in it. The commit is on a fork that carries the fix; once
+simavr has taken it, the pin goes back to simavr's own repository. Pins does not move it: a newer
+commit is taken by hand, after `make self-check` passed with it.
 
 ## Shared configuration
 

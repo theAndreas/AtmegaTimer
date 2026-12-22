@@ -12,16 +12,26 @@ FROM ${BASE_IMAGE}
 # CMake, Ninja and GoogleTest build and run the tests on the host, ccache keeps what they compiled
 # for the next build, in any worktree (cmake/checks.cmake), clang a second time beside
 # the base image's g++ (make clang), and with its runtime libraries, libFuzzer and the
-# sanitizers, which clang only recommends, the fuzzers (make fuzz); simavr runs
-# examples/SelfCheck as the board would (tools/self_check.sh); jq writes the compilation database
-# of tools/tidy.sh; Doxygen builds the reference (tools/docs.sh), and cppcheck reads the library
-# beside clang-tidy (tools/cppcheck.sh); neither of the two is on PyPI. From apt rather than
-# pinned like the tools below: the distribution's versions are what CI installs as well, and
-# none of them has a bug that forces a newer release.
+# sanitizers, which clang only recommends, the fuzzers (make fuzz); jq writes the compilation
+# database of tools/tidy.sh; Doxygen builds the reference (tools/docs.sh), and cppcheck reads the
+# library beside clang-tidy (tools/cppcheck.sh); neither of the two is on PyPI. From apt rather
+# than pinned like the tools below: the distribution's versions are what CI installs as well, and
+# none of them has a bug that forces a newer release. libelf-dev and pkg-config build simavr
+# below, and libelf loads an ELF into it.
 RUN apt-get update && \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-        cmake ninja-build ccache libgtest-dev clang libclang-rt-dev simavr jq doxygen cppcheck && \
+        cmake ninja-build ccache libgtest-dev clang libclang-rt-dev jq doxygen cppcheck \
+        libelf-dev pkg-config && \
     rm -rf /var/lib/apt/lists/*
+
+# simavr runs examples/SelfCheck as the board would (tools/self_check.sh), built from its sources
+# at a commit by simavr.sh, which says why not from apt, as the action simavr builds it in CI.
+ARG SIMAVR_REPOSITORY=https://github.com/theAndreas/simavr
+ARG SIMAVR_COMMIT=be3c42f693d97408c007cdfafe7749ab92041f19
+COPY simavr.sh /tmp/simavr.sh
+RUN /tmp/simavr.sh "${SIMAVR_REPOSITORY}" "${SIMAVR_COMMIT}" /usr/local && \
+    ldconfig && \
+    rm /tmp/simavr.sh
 
 # arduino-cli compiles the library and its examples with the real Arduino AVR core, which
 # is the one check the tests on the host cannot replace: they build against a mock of

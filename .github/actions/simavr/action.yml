@@ -1,0 +1,60 @@
+# simavr for a CI job that runs `make self-check`, at the dev container's commit: the repository
+# and the commit are the ARG SIMAVR_REPOSITORY and SIMAVR_COMMIT lines of .devcontainer/Dockerfile,
+# read from there as arduino-lint-setup reads arduino-lint's, so there is one place that says
+# which simavr. .devcontainer/simavr.sh builds it, the script the Dockerfile runs, and says why
+# not from apt.
+#
+# The build is kept between runs, keyed by the commit, which names it, and by simavr.sh, which
+# says how it is built; a run that finds it copies it to /usr/local, as the Dockerfile installs
+# it, which needs no build and takes a second. The job installs libelf-dev and pkg-config before,
+# through apt-install with its other packages: the build needs both, and simavr libelf to load an
+# ELF, also when the build came from the cache.
+name: simavr
+description: simavr at the dev container's commit, for make self-check
+
+inputs:
+  root:
+    description: The folder that holds .devcontainer, the repository's if not given
+    default: .
+
+runs:
+  using: composite
+  steps:
+    - name: Read the commit
+      id: pin
+      shell: bash
+      run: |
+        dockerfile="${{ inputs.root }}/.devcontainer/Dockerfile"
+        repository=$(sed -n 's/^ARG SIMAVR_REPOSITORY=//p' "$dockerfile")
+        commit=$(sed -n 's/^ARG SIMAVR_COMMIT=//p' "$dockerfile")
+        if [ -z "$repository" ] || [ -z "$commit" ]; then
+          echo "::error::$dockerfile names no ARG SIMAVR_REPOSITORY with its SIMAVR_COMMIT"
+          exit 1
+        fi
+        echo "repository=$repository" >> "$GITHUB_OUTPUT"
+        echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+    - name: Restore the build
+      id: cache
+      uses: actions/cache@v6
+      with:
+        path: ${{ runner.temp }}/simavr
+        key: >-
+          simavr-${{ runner.os }}-${{ runner.arch }}-${{ steps.pin.outputs.commit }}-${{
+          hashFiles(format('{0}/.devcontainer/simavr.sh', inputs.root)) }}
+
+    - name: Build it
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        "${{ inputs.root }}/.devcontainer/simavr.sh" "${{ steps.pin.outputs.repository }}" \
+          "${{ steps.pin.outputs.commit }}" "$RUNNER_TEMP/simavr"
+
+    - name: Install it
+      shell: bash
+      run: |
+        sudo cp -r "$RUNNER_TEMP/simavr/." /usr/local/
+        sudo ldconfig
+        # simavr ends --help with 1; that it prints its usage shows it found its library.
+        usage="$(simavr --help 2>&1 || true)"
+        grep -q '^Usage: simavr' <<< "$usage"
