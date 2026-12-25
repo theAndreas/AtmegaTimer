@@ -7,19 +7,22 @@
  * those after a reset.
  */
 
+#include <Utl.h>
 #include <avr/io.h>
 #include <gtest/gtest.h>
 #include <stdint.h>
+#include <utl/bit.h>
+#include <utl/result.h>
+#include <utl/status.h>
 
 #include <array>
 
 #include "Arduino.h"
-#include "atmega_timer/Bit.h"
+#include "atmega_timer/Error.h"
 #include "atmega_timer/Modes/core.h"
 #include "atmega_timer/Modes/phase_correct_pwm.h"
 #include "atmega_timer/Timer2/timer2.h"
 #include "atmega_timer/Timer2/timer2_traits.h"
-#include "atmega_timer/status.h"
 #include "test/pins.h"
 #include "test/printers.h"  // IWYU pragma: keep
 
@@ -118,11 +121,11 @@ int overflow_calls{0};
 void CountOverflow() { ++overflow_calls; }
 
 bool BitIsSet(uint8_t reg, unsigned bit) {
-  return Bit<uint8_t>::ReadBit(reg, static_cast<uint8_t>(bit));
+  return utl::Bit<uint8_t>::ReadBit(reg, static_cast<uint8_t>(bit));
 }
 
 uint8_t ClockSelect() {
-  return Bit<uint8_t>::ReadBitGroup(TCCR2B, kClockSelectMask);
+  return utl::Bit<uint8_t>::ReadBitGroup(TCCR2B, kClockSelectMask);
 }
 
 class PhaseCorrectPwmTest : public ::testing::Test {
@@ -152,7 +155,7 @@ TEST_F(PhaseCorrectPwmTest, BeginSetsPhaseCorrectPwmWithoutAClock) {
   TCCR2A = 0xFF;
   TCCR2B = 0xFF;
 
-  EXPECT_EQ(timer().Begin(), Error::kOk);
+  EXPECT_EQ(timer().Begin(), utl::Status::Ok());
 
   EXPECT_EQ(timer().GetState(), State::kIdle);
   EXPECT_TRUE(BitIsSet(TCCR2A, WGM20));
@@ -163,7 +166,7 @@ TEST_F(PhaseCorrectPwmTest, BeginSetsPhaseCorrectPwmWithoutAClock) {
 }
 
 TEST_F(PhaseCorrectPwmTest, BeginIsRefusedTheSecondTime) {
-  ASSERT_EQ(timer().Begin(), Error::kOk);
+  ASSERT_EQ(timer().Begin(), utl::Status::Ok());
 
   EXPECT_EQ(timer().Begin(), Error::kBegunAlready);
 }
@@ -191,8 +194,8 @@ TEST_F(PhaseCorrectPwmTest, TheLongestPeriodIsAbout33Milliseconds) {
 
 // The period is 2 * OCR2A * prescaler / 16 MHz: up to OCR2A and down again.
 TEST_F(PhaseCorrectPwmTest, APeriodSetsTheTopAndTheSmallestPrescaler) {
-  ASSERT_EQ(timer().Begin(10u), Error::kOk);
-  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().Begin(10u), utl::Status::Ok());
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
   EXPECT_EQ(OCR2A, 80);
   EXPECT_EQ(ClockSelect(), kDivide1);
 
@@ -208,7 +211,8 @@ TEST_F(PhaseCorrectPwmTest, APeriodSetsTheTopAndTheSmallestPrescaler) {
                                    {8000u, 250, kDivide256},
                                    {32767u, 255, kDivide1024}}};
   for (auto const& c : cases) {
-    EXPECT_EQ(timer().SetPeriod(c.period), Error::kOk) << c.period << " us";
+    EXPECT_EQ(timer().SetPeriod(c.period), utl::Status::Ok())
+        << c.period << " us";
     EXPECT_EQ(OCR2A, c.top) << c.period << " us";
     EXPECT_EQ(ClockSelect(), c.clock_select) << c.period << " us";
   }
@@ -221,7 +225,7 @@ TEST_F(PhaseCorrectPwmTest, SetPeriodIsRefusedBeforeBegin) {
 }
 
 TEST_F(PhaseCorrectPwmTest, SetPeriodRefusesAPeriodAboveTheLongest) {
-  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u), utl::Status::Ok());
 
   EXPECT_EQ(timer().SetPeriod(static_cast<TimeType>(Timer2::kPeriodMax + 1u)),
             Error::kPeriodOutOfRange);
@@ -229,8 +233,8 @@ TEST_F(PhaseCorrectPwmTest, SetPeriodRefusesAPeriodAboveTheLongest) {
 }
 
 TEST_F(PhaseCorrectPwmTest, SetPeriodRefusesAPeriodOfZero) {
-  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
-  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u), utl::Status::Ok());
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
 
   EXPECT_EQ(timer().SetPeriod(0u), Error::kPeriodOutOfRange);
 
@@ -239,20 +243,20 @@ TEST_F(PhaseCorrectPwmTest, SetPeriodRefusesAPeriodOfZero) {
 }
 
 TEST_F(PhaseCorrectPwmTest, SetPeriodKeepsTheShareOfTheDuty) {
-  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
-  ASSERT_EQ(timer().EnablePwm<Channel::kB>(kDutyMax), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u), utl::Status::Ok());
+  ASSERT_EQ(timer().EnablePwm<Channel::kB>(kDutyMax), utl::Status::Ok());
 
-  ASSERT_EQ(timer().SetPeriod(100u), Error::kOk);
+  ASSERT_EQ(timer().SetPeriod(100u), utl::Status::Ok());
 
   EXPECT_EQ(OCR2A, 100);
   EXPECT_EQ(OCR2B, 100);
 }
 
 TEST_F(PhaseCorrectPwmTest, StartSelectsTheClockFromZero) {
-  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u), utl::Status::Ok());
   TCNT2.Set(42, false);
 
-  EXPECT_EQ(timer().Start(), Error::kOk);
+  EXPECT_EQ(timer().Start(), utl::Status::Ok());
 
   EXPECT_EQ(timer().GetState(), State::kRunning);
   EXPECT_EQ(ClockSelect(), kDivide32);
@@ -260,18 +264,18 @@ TEST_F(PhaseCorrectPwmTest, StartSelectsTheClockFromZero) {
 }
 
 TEST_F(PhaseCorrectPwmTest, StartWithoutCallbackLeavesTheInterruptOff) {
-  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u), utl::Status::Ok());
 
-  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
 
   EXPECT_FALSE(BitIsSet(TIMSK2, TOIE2));
 }
 
 TEST_F(PhaseCorrectPwmTest, StartWithCallbackEnablesTheInterrupt) {
-  ASSERT_EQ(timer().Begin(1000u, CountOverflow), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u, CountOverflow), utl::Status::Ok());
   EXPECT_FALSE(BitIsSet(TIMSK2, TOIE2));
 
-  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
 
   EXPECT_TRUE(BitIsSet(TIMSK2, TOIE2));
 }
@@ -280,20 +284,20 @@ TEST_F(PhaseCorrectPwmTest, StartWithCallbackEnablesTheInterrupt) {
 // enabled with it, the interrupt would come at once.
 TEST_F(PhaseCorrectPwmTest,
        StartClearsTheOverflowFlagBeforeItEnablesTheInterrupt) {
-  ASSERT_EQ(timer().Begin(1000u, CountOverflow), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u, CountOverflow), utl::Status::Ok());
 
-  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
 
   // Written with a 1, which clears it.
   EXPECT_TRUE(BitIsSet(TIFR2, TOV2));
 }
 
 TEST_F(PhaseCorrectPwmTest, AttachInterruptWhileRunningClearsTheOverflowFlag) {
-  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
-  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u), utl::Status::Ok());
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
   ASSERT_FALSE(BitIsSet(TIFR2, TOV2));
 
-  ASSERT_EQ(timer().AttachInterrupt(CountOverflow), Error::kOk);
+  ASSERT_EQ(timer().AttachInterrupt(CountOverflow), utl::Status::Ok());
 
   EXPECT_TRUE(BitIsSet(TIFR2, TOV2));
 }
@@ -305,26 +309,26 @@ TEST_F(PhaseCorrectPwmTest, StartIsRefusedBeforeBegin) {
 }
 
 TEST_F(PhaseCorrectPwmTest, StartIsRefusedWhileRunning) {
-  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
-  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u), utl::Status::Ok());
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
 
   EXPECT_EQ(timer().Start(), Error::kRunning);
 }
 
 TEST_F(PhaseCorrectPwmTest, StartAfterStopBeginsFromZero) {
-  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
-  ASSERT_EQ(timer().Start(), Error::kOk);
-  ASSERT_EQ(timer().Stop(), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u), utl::Status::Ok());
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
+  ASSERT_EQ(timer().Stop(), utl::Status::Ok());
   TCNT2.Set(42, true);
 
-  EXPECT_EQ(timer().Start(), Error::kOk);
+  EXPECT_EQ(timer().Start(), utl::Status::Ok());
 
   EXPECT_EQ(static_cast<uint8_t>(TCNT2), 0);
 }
 
 TEST_F(PhaseCorrectPwmTest, TheOverflowCallsTheCallback) {
-  ASSERT_EQ(timer().Begin(1000u, CountOverflow), Error::kOk);
-  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u, CountOverflow), utl::Status::Ok());
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
 
   timer().OnInterrupt();
   timer().OnInterrupt();
@@ -333,7 +337,7 @@ TEST_F(PhaseCorrectPwmTest, TheOverflowCallsTheCallback) {
 }
 
 TEST_F(PhaseCorrectPwmTest, TheOverflowWithoutCallbackCallsNothing) {
-  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u), utl::Status::Ok());
 
   timer().OnInterrupt();
 
@@ -341,10 +345,10 @@ TEST_F(PhaseCorrectPwmTest, TheOverflowWithoutCallbackCallsNothing) {
 }
 
 TEST_F(PhaseCorrectPwmTest, StopDeselectsTheClock) {
-  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
-  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u), utl::Status::Ok());
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
 
-  EXPECT_EQ(timer().Stop(), Error::kOk);
+  EXPECT_EQ(timer().Stop(), utl::Status::Ok());
 
   EXPECT_EQ(timer().GetState(), State::kStopped);
   EXPECT_EQ(ClockSelect(), 0);
@@ -354,17 +358,17 @@ TEST_F(PhaseCorrectPwmTest, StopIsRefusedUnlessRunning) {
   EXPECT_EQ(timer().Stop(), Error::kNotRunning);
   EXPECT_EQ(timer().GetState(), State::kNotBegun);
 
-  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u), utl::Status::Ok());
   EXPECT_EQ(timer().Stop(), Error::kNotRunning);
   EXPECT_EQ(timer().GetState(), State::kIdle);
 }
 
 TEST_F(PhaseCorrectPwmTest, ResumeLetsTheTimerRunAgain) {
-  ASSERT_EQ(timer().Begin(100u), Error::kOk);
-  ASSERT_EQ(timer().Start(), Error::kOk);
-  ASSERT_EQ(timer().Stop(), Error::kOk);
+  ASSERT_EQ(timer().Begin(100u), utl::Status::Ok());
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
+  ASSERT_EQ(timer().Stop(), utl::Status::Ok());
 
-  EXPECT_EQ(timer().Resume(), Error::kOk);
+  EXPECT_EQ(timer().Resume(), utl::Status::Ok());
 
   EXPECT_EQ(timer().GetState(), State::kRunning);
   EXPECT_EQ(ClockSelect(), kDivide8);
@@ -372,18 +376,18 @@ TEST_F(PhaseCorrectPwmTest, ResumeLetsTheTimerRunAgain) {
 }
 
 TEST_F(PhaseCorrectPwmTest, ResumeIsRefusedUnlessStopped) {
-  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u), utl::Status::Ok());
 
   EXPECT_EQ(timer().Resume(), Error::kNotStopped);
 
-  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
   EXPECT_EQ(timer().Resume(), Error::kNotStopped);
 }
 
 TEST_F(PhaseCorrectPwmTest, EnablePwmDrivesOc2bWithTheDutyOfTheTop) {
-  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u), utl::Status::Ok());
 
-  EXPECT_EQ(timer().EnablePwm<Channel::kB>(512), Error::kOk);
+  EXPECT_EQ(timer().EnablePwm<Channel::kB>(512), utl::Status::Ok());
 
   EXPECT_EQ(mock_pin_mode[kOc2bPin], OUTPUT);
   EXPECT_TRUE(BitIsSet(TCCR2A, COM2B1));
@@ -400,38 +404,38 @@ TEST_F(PhaseCorrectPwmTest, EnablePwmIsRefusedBeforeBegin) {
 }
 
 TEST_F(PhaseCorrectPwmTest, AFullDutyIsTheTopAndNoDutyTheBottom) {
-  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u), utl::Status::Ok());
 
   // OCR2B at the top keeps the output high all the time, at the bottom low.
-  ASSERT_EQ(timer().EnablePwm<Channel::kB>(kDutyMax), Error::kOk);
+  ASSERT_EQ(timer().EnablePwm<Channel::kB>(kDutyMax), utl::Status::Ok());
   EXPECT_EQ(OCR2B, OCR2A);
-  ASSERT_EQ(timer().SetPwmDuty<Channel::kB>(0), Error::kOk);
+  ASSERT_EQ(timer().SetPwmDuty<Channel::kB>(0), utl::Status::Ok());
   EXPECT_EQ(OCR2B, 0);
 }
 
 TEST_F(PhaseCorrectPwmTest, SetPwmDutySetsTheCompareValue) {
-  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
-  ASSERT_EQ(timer().EnablePwm<Channel::kB>(512), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u), utl::Status::Ok());
+  ASSERT_EQ(timer().EnablePwm<Channel::kB>(512), utl::Status::Ok());
 
-  EXPECT_EQ(timer().SetPwmDuty<Channel::kB>(256), Error::kOk);
+  EXPECT_EQ(timer().SetPwmDuty<Channel::kB>(256), utl::Status::Ok());
 
   // 256 / 1023 of the top, 250, rounded.
   EXPECT_EQ(OCR2B, 63);
 }
 
 TEST_F(PhaseCorrectPwmTest, TheCompareValueIsComputedIn32Bits) {
-  ASSERT_EQ(timer().Begin(Timer2::kPeriodMax), Error::kOk);
+  ASSERT_EQ(timer().Begin(Timer2::kPeriodMax), utl::Status::Ok());
   ASSERT_EQ(OCR2A, 255);
 
-  ASSERT_EQ(timer().EnablePwm<Channel::kB>(600), Error::kOk);
+  ASSERT_EQ(timer().EnablePwm<Channel::kB>(600), utl::Status::Ok());
 
   // 255 * 600 does not fit 16 bits, which would give 21.
   EXPECT_EQ(OCR2B, 150);
 }
 
 TEST_F(PhaseCorrectPwmTest, ADutyAboveTheMaxIsRefused) {
-  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
-  ASSERT_EQ(timer().EnablePwm<Channel::kB>(512), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u), utl::Status::Ok());
+  ASSERT_EQ(timer().EnablePwm<Channel::kB>(512), utl::Status::Ok());
 
   EXPECT_EQ(timer().SetPwmDuty<Channel::kB>(kDutyMax + 1u),
             Error::kDutyOutOfRange);
@@ -440,7 +444,7 @@ TEST_F(PhaseCorrectPwmTest, ADutyAboveTheMaxIsRefused) {
 }
 
 TEST_F(PhaseCorrectPwmTest, EnablePwmWithADutyAboveTheMaxChangesNothing) {
-  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u), utl::Status::Ok());
 
   EXPECT_EQ(timer().EnablePwm<Channel::kB>(kDutyMax + 1u),
             Error::kDutyOutOfRange);
@@ -458,8 +462,8 @@ TEST_F(PhaseCorrectPwmTest, SetPwmDutyIsRefusedBeforeBegin) {
 }
 
 TEST_F(PhaseCorrectPwmTest, DisablePwmDisconnectsOc2b) {
-  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
-  ASSERT_EQ(timer().EnablePwm<Channel::kB>(512), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u), utl::Status::Ok());
+  ASSERT_EQ(timer().EnablePwm<Channel::kB>(512), utl::Status::Ok());
 
   timer().DisablePwm<Channel::kB>();
 
@@ -467,7 +471,7 @@ TEST_F(PhaseCorrectPwmTest, DisablePwmDisconnectsOc2b) {
 }
 
 TEST_F(PhaseCorrectPwmTest, AttachInterruptRefusesNullptr) {
-  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u), utl::Status::Ok());
 
   EXPECT_EQ(timer().AttachInterrupt(nullptr), Error::kNoCallback);
 
@@ -475,10 +479,10 @@ TEST_F(PhaseCorrectPwmTest, AttachInterruptRefusesNullptr) {
 }
 
 TEST_F(PhaseCorrectPwmTest, AttachInterruptWhileRunningEnablesTheInterrupt) {
-  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
-  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u), utl::Status::Ok());
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
 
-  EXPECT_EQ(timer().AttachInterrupt(CountOverflow), Error::kOk);
+  EXPECT_EQ(timer().AttachInterrupt(CountOverflow), utl::Status::Ok());
 
   EXPECT_TRUE(BitIsSet(TIMSK2, TOIE2));
   timer().OnInterrupt();
@@ -486,9 +490,9 @@ TEST_F(PhaseCorrectPwmTest, AttachInterruptWhileRunningEnablesTheInterrupt) {
 }
 
 TEST_F(PhaseCorrectPwmTest, AttachInterruptBeforeStartLeavesTheInterruptOff) {
-  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u), utl::Status::Ok());
 
-  EXPECT_EQ(timer().AttachInterrupt(CountOverflow), Error::kOk);
+  EXPECT_EQ(timer().AttachInterrupt(CountOverflow), utl::Status::Ok());
 
   EXPECT_FALSE(BitIsSet(TIMSK2, TOIE2));
   EXPECT_EQ(timer().GetCallback(), &CountOverflow);
@@ -497,20 +501,20 @@ TEST_F(PhaseCorrectPwmTest, AttachInterruptBeforeStartLeavesTheInterruptOff) {
 // A-10: the interrupt stayed off, and the callback was never called.
 TEST_F(PhaseCorrectPwmTest,
        AttachInterruptWhileStoppedCallsTheCallbackAfterResume) {
-  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
-  ASSERT_EQ(timer().Start(), Error::kOk);
-  ASSERT_EQ(timer().Stop(), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u), utl::Status::Ok());
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
+  ASSERT_EQ(timer().Stop(), utl::Status::Ok());
 
-  ASSERT_EQ(timer().AttachInterrupt(CountOverflow), Error::kOk);
-  ASSERT_EQ(timer().Resume(), Error::kOk);
+  ASSERT_EQ(timer().AttachInterrupt(CountOverflow), utl::Status::Ok());
+  ASSERT_EQ(timer().Resume(), utl::Status::Ok());
 
   EXPECT_TRUE(BitIsSet(TIMSK2, TOIE2));
 }
 
 TEST_F(PhaseCorrectPwmTest,
        DetachInterruptDisablesTheInterruptAndForgetsTheCallback) {
-  ASSERT_EQ(timer().Begin(1000u, CountOverflow), Error::kOk);
-  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u, CountOverflow), utl::Status::Ok());
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
 
   timer().DetachInterrupt();
 
@@ -519,68 +523,68 @@ TEST_F(PhaseCorrectPwmTest,
 }
 
 TEST_F(PhaseCorrectPwmTest, StartAfterDetachInterruptLeavesTheInterruptOff) {
-  ASSERT_EQ(timer().Begin(1000u, CountOverflow), Error::kOk);
-  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u, CountOverflow), utl::Status::Ok());
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
   timer().DetachInterrupt();
-  ASSERT_EQ(timer().Stop(), Error::kOk);
+  ASSERT_EQ(timer().Stop(), utl::Status::Ok());
 
-  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
 
   EXPECT_FALSE(BitIsSet(TIMSK2, TOIE2));
 }
 
 TEST_F(PhaseCorrectPwmTest, ReadIsRefusedUnlessRunning) {
-  ASSERT_EQ(timer().Begin(100u), Error::kOk);
+  ASSERT_EQ(timer().Begin(100u), utl::Status::Ok());
 
-  Result<TimeType> const result{timer().Read()};
+  utl::Result<TimeType> const result{timer().Read()};
 
-  EXPECT_EQ(result.GetError(), Error::kNotRunning);
-  EXPECT_EQ(result.GetValue(), 0u);
+  EXPECT_EQ(result.status(), Error::kNotRunning);
+  EXPECT_EQ(result.ValueOr(0u), 0u);
 }
 
 // At 100 us the prescaler is 8: a step of the counter is 0.5 us.
 TEST_F(PhaseCorrectPwmTest, ReadCountsTheStepsUpwards) {
-  ASSERT_EQ(timer().Begin(100u), Error::kOk);
-  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().Begin(100u), utl::Status::Ok());
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
   TCNT2.Set(50, true);
 
-  Result<TimeType> const result{timer().Read()};
+  utl::Result<TimeType> const result{timer().Read()};
 
   ASSERT_TRUE(result.IsOk());
-  EXPECT_EQ(result.GetValue(), 25u);
+  EXPECT_EQ(result.ValueOr(0u), 25u);
 }
 
 TEST_F(PhaseCorrectPwmTest, ReadCountsTheStepsBackDownFromTheTop) {
-  ASSERT_EQ(timer().Begin(100u), Error::kOk);
-  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().Begin(100u), utl::Status::Ok());
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
   // 100 steps up and 92 down.
   TCNT2.Set(8, false);
 
-  Result<TimeType> const result{timer().Read()};
+  utl::Result<TimeType> const result{timer().Read()};
 
   ASSERT_TRUE(result.IsOk());
-  EXPECT_EQ(result.GetValue(), 96u);
+  EXPECT_EQ(result.ValueOr(0u), 96u);
 }
 
 TEST_F(PhaseCorrectPwmTest, ReadWaitsForTheCounterToStep) {
-  ASSERT_EQ(timer().Begin(100u), Error::kOk);
-  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().Begin(100u), utl::Status::Ok());
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
   TCNT2.Set(50, false);
   // The prescaler of 8 lets the CPU read each value several times.
   TCNT2.SetReadsPerStep(4);
 
-  Result<TimeType> const result{timer().Read()};
+  utl::Result<TimeType> const result{timer().Read()};
 
   ASSERT_TRUE(result.IsOk());
   // 100 steps up and 50 down, of 0.5 us.
-  EXPECT_EQ(result.GetValue(), 75u);
+  EXPECT_EQ(result.ValueOr(0u), 75u);
 }
 
 // 16 steps of the counter are as many microseconds as the prescaler divides
 // by: 16 MHz / 16.
 TEST_F(PhaseCorrectPwmTest, ReadScalesByEachPrescaler) {
-  ASSERT_EQ(timer().Begin(10u), Error::kOk);
-  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().Begin(10u), utl::Status::Ok());
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
   struct Case {
     TimeType period;
     TimeType sixteen_steps;
@@ -594,13 +598,13 @@ TEST_F(PhaseCorrectPwmTest, ReadScalesByEachPrescaler) {
                                    {32767u, 1024u}}};
 
   for (auto const& c : cases) {
-    ASSERT_EQ(timer().SetPeriod(c.period), Error::kOk);
+    ASSERT_EQ(timer().SetPeriod(c.period), utl::Status::Ok());
     TCNT2.Set(16, true);
 
-    Result<TimeType> const result{timer().Read()};
+    utl::Result<TimeType> const result{timer().Read()};
 
     ASSERT_TRUE(result.IsOk()) << "period " << c.period;
-    EXPECT_EQ(result.GetValue(), c.sixteen_steps) << "period " << c.period;
+    EXPECT_EQ(result.ValueOr(0u), c.sixteen_steps) << "period " << c.period;
   }
 }
 
@@ -608,7 +612,7 @@ TEST_F(PhaseCorrectPwmTest, BeginSetsTheModeOfTheTraits) {
   TCCR2A = 0xFF;
   TCCR2B = 0xFF;
 
-  EXPECT_EQ(other_timer().Begin(), Error::kOk);
+  EXPECT_EQ(other_timer().Begin(), utl::Status::Ok());
 
   // WGM21 alone, and no clock.
   EXPECT_EQ(TCCR2A, 0x02);
@@ -616,9 +620,9 @@ TEST_F(PhaseCorrectPwmTest, BeginSetsTheModeOfTheTraits) {
 }
 
 TEST_F(PhaseCorrectPwmTest, APeriodTakesThePrescalersOfTheTraits) {
-  ASSERT_EQ(other_timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(other_timer().Begin(1000u), utl::Status::Ok());
 
-  ASSERT_EQ(other_timer().Start(), Error::kOk);
+  ASSERT_EQ(other_timer().Start(), utl::Status::Ok());
 
   // 8000 clocks up, which 32 of Timer2 would make 250 steps; here 64 makes
   // 125, selected by the third value.
@@ -633,9 +637,9 @@ TEST_F(PhaseCorrectPwmTest,
 }
 
 TEST_F(PhaseCorrectPwmTest, EnablePwmDrivesThePinAndTheBitOfTheTraits) {
-  ASSERT_EQ(other_timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(other_timer().Begin(1000u), utl::Status::Ok());
 
-  EXPECT_EQ(other_timer().EnablePwm<Channel::kB>(512), Error::kOk);
+  EXPECT_EQ(other_timer().EnablePwm<Channel::kB>(512), utl::Status::Ok());
 
   EXPECT_EQ(mock_pin_mode[6], OUTPUT);
   EXPECT_EQ(mock_pin_mode[kOc2bPin], INPUT);
@@ -646,9 +650,9 @@ TEST_F(PhaseCorrectPwmTest, EnablePwmDrivesThePinAndTheBitOfTheTraits) {
 }
 
 TEST_F(PhaseCorrectPwmTest, EnablePwmOfChannelADrivesItsOwnPinAndBit) {
-  ASSERT_EQ(other_timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(other_timer().Begin(1000u), utl::Status::Ok());
 
-  EXPECT_EQ(other_timer().EnablePwm<Channel::kA>(512), Error::kOk);
+  EXPECT_EQ(other_timer().EnablePwm<Channel::kA>(512), utl::Status::Ok());
 
   EXPECT_EQ(mock_pin_mode[5], OUTPUT);
   EXPECT_EQ(mock_pin_mode[6], INPUT);
@@ -659,10 +663,10 @@ TEST_F(PhaseCorrectPwmTest, EnablePwmOfChannelADrivesItsOwnPinAndBit) {
 }
 
 TEST_F(PhaseCorrectPwmTest, EachChannelKeepsADutyOfItsOwn) {
-  ASSERT_EQ(other_timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(other_timer().Begin(1000u), utl::Status::Ok());
 
-  ASSERT_EQ(other_timer().EnablePwm<Channel::kA>(512), Error::kOk);
-  ASSERT_EQ(other_timer().EnablePwm<Channel::kB>(256), Error::kOk);
+  ASSERT_EQ(other_timer().EnablePwm<Channel::kA>(512), utl::Status::Ok());
+  ASSERT_EQ(other_timer().EnablePwm<Channel::kB>(256), utl::Status::Ok());
 
   // 512 and 256 / 1023 of the top, 125, rounded.
   EXPECT_EQ(other_compare_a, 63);
@@ -670,11 +674,11 @@ TEST_F(PhaseCorrectPwmTest, EachChannelKeepsADutyOfItsOwn) {
 }
 
 TEST_F(PhaseCorrectPwmTest, SetPeriodKeepsTheShareOfTheDutyOfEachChannel) {
-  ASSERT_EQ(other_timer().Begin(1000u), Error::kOk);
-  ASSERT_EQ(other_timer().EnablePwm<Channel::kA>(512), Error::kOk);
-  ASSERT_EQ(other_timer().EnablePwm<Channel::kB>(256), Error::kOk);
+  ASSERT_EQ(other_timer().Begin(1000u), utl::Status::Ok());
+  ASSERT_EQ(other_timer().EnablePwm<Channel::kA>(512), utl::Status::Ok());
+  ASSERT_EQ(other_timer().EnablePwm<Channel::kB>(256), utl::Status::Ok());
 
-  ASSERT_EQ(other_timer().SetPeriod(2000u), Error::kOk);
+  ASSERT_EQ(other_timer().SetPeriod(2000u), utl::Status::Ok());
 
   // 512 and 256 / 1023 of the new top, 250, rounded.
   ASSERT_EQ(OCR2A, 250);
@@ -683,9 +687,9 @@ TEST_F(PhaseCorrectPwmTest, SetPeriodKeepsTheShareOfTheDutyOfEachChannel) {
 }
 
 TEST_F(PhaseCorrectPwmTest, DisablePwmLeavesTheOtherChannel) {
-  ASSERT_EQ(other_timer().Begin(1000u), Error::kOk);
-  ASSERT_EQ(other_timer().EnablePwm<Channel::kA>(512), Error::kOk);
-  ASSERT_EQ(other_timer().EnablePwm<Channel::kB>(256), Error::kOk);
+  ASSERT_EQ(other_timer().Begin(1000u), utl::Status::Ok());
+  ASSERT_EQ(other_timer().EnablePwm<Channel::kA>(512), utl::Status::Ok());
+  ASSERT_EQ(other_timer().EnablePwm<Channel::kB>(256), utl::Status::Ok());
 
   other_timer().DisablePwm<Channel::kA>();
 
@@ -694,8 +698,8 @@ TEST_F(PhaseCorrectPwmTest, DisablePwmLeavesTheOtherChannel) {
 }
 
 TEST_F(PhaseCorrectPwmTest, DisablePwmClearsTheBitOfTheTraits) {
-  ASSERT_EQ(other_timer().Begin(1000u), Error::kOk);
-  ASSERT_EQ(other_timer().EnablePwm<Channel::kB>(512), Error::kOk);
+  ASSERT_EQ(other_timer().Begin(1000u), utl::Status::Ok());
+  ASSERT_EQ(other_timer().EnablePwm<Channel::kB>(512), utl::Status::Ok());
 
   other_timer().DisablePwm<Channel::kB>();
 
@@ -703,17 +707,17 @@ TEST_F(PhaseCorrectPwmTest, DisablePwmClearsTheBitOfTheTraits) {
 }
 
 TEST_F(PhaseCorrectPwmTest, StartEnablesTheInterruptOfTheTraits) {
-  ASSERT_EQ(other_timer().Begin(1000u, CountOverflow), Error::kOk);
+  ASSERT_EQ(other_timer().Begin(1000u, CountOverflow), utl::Status::Ok());
 
-  ASSERT_EQ(other_timer().Start(), Error::kOk);
+  ASSERT_EQ(other_timer().Start(), utl::Status::Ok());
 
   EXPECT_EQ(TIMSK2, 0x02);
   EXPECT_EQ(TIFR2, 0x04);
 }
 
 TEST_F(PhaseCorrectPwmTest, DetachInterruptDisablesTheInterruptOfTheTraits) {
-  ASSERT_EQ(other_timer().Begin(1000u, CountOverflow), Error::kOk);
-  ASSERT_EQ(other_timer().Start(), Error::kOk);
+  ASSERT_EQ(other_timer().Begin(1000u, CountOverflow), utl::Status::Ok());
+  ASSERT_EQ(other_timer().Start(), utl::Status::Ok());
 
   other_timer().DetachInterrupt();
 

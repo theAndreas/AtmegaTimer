@@ -22,10 +22,13 @@
  */
 
 #include <AtmegaTimer.h>
+#include <Utl.h>
 #include <avr/interrupt.h>
 #include <avr/sleep.h>
 #include <stdint.h>
 #include <util/atomic.h>
+#include <utl/result.h>
+#include <utl/status.h>
 
 #if defined(ATMEGATIMER_PWM) && !defined(ATMEGATIMER_ON_A_BOARD)
 #error "simavr does not count phase correct PWM: the PWM build is for a board"
@@ -34,7 +37,7 @@
 namespace {
 
 using atmega_timer::Channel;
-using atmega_timer::Status;
+using utl::Status;
 
 constexpr uint32_t kBaudRate{115200};
 
@@ -100,7 +103,7 @@ void Report(bool passed, __FlashStringHelper const* timer,
 }
 
 // A call that must not be refused; a refusal is a check that failed.
-void Expect(Status status, __FlashStringHelper const* timer,
+void Expect(utl::Status status, __FlashStringHelper const* timer,
             __FlashStringHelper const* call) {
   if (status.IsOk()) {
     return;
@@ -111,7 +114,8 @@ void Expect(Status status, __FlashStringHelper const* timer,
   Serial.print(' ');
   Serial.print(call);
   Serial.print(F(" refused: "));
-  Serial.println(status.GetErrorText());
+  status.PrintTo(Serial);
+  Serial.println();
 }
 
 // A callback once a period, and a time read within the period.
@@ -121,13 +125,13 @@ void CheckCallbacks(Timer& timer, __FlashStringHelper const* name) {
   Expect(timer.Start(), name, F("Start()"));
   Wait(kWindow);
   uint16_t const counted{Calls()};
-  atmega_timer::Result<typename Timer::TimeType> const time{timer.Read()};
+  utl::Result<typename Timer::TimeType> const time{timer.Read()};
   Expect(timer.Stop(), name, F("Stop()"));
 
   Report(IsIn(counted, kCallsInTheWindow), name,
          F("calls back 100 times in 100 ms"), counted);
-  bool const within{time.IsOk() && (time.GetValue() < kPeriod)};
-  Report(within, name, F("reads a time within the period"), time.GetValue());
+  bool const within{time.IsOk() && (time.ValueOr(0u) < kPeriod)};
+  Report(within, name, F("reads a time within the period"), time.ValueOr(0u));
 }
 
 // A period set while the timer runs, which it takes a period later at most.
@@ -162,9 +166,9 @@ uint16_t volatile compare_time{0};
 template <typename Timer, Timer* Object>
 void OnPoint() {
   ++compare_calls;
-  atmega_timer::Result<typename Timer::TimeType> const time{Object->Read()};
+  utl::Result<typename Timer::TimeType> const time{Object->Read()};
   // Within the period of 1000 us, which 16 bits hold.
-  compare_time = static_cast<uint16_t>(time.GetValue());
+  compare_time = static_cast<uint16_t>(time.ValueOr(0u));
 }
 
 // The compare of channel B at half the period, once a period.
@@ -219,11 +223,11 @@ Range Around(uint32_t value) {
 }
 
 #ifdef ATMEGATIMER_PWM
-Status EnableOutput(atmega_timer::Timer1& timer) {
+utl::Status EnableOutput(atmega_timer::Timer1& timer) {
   return timer.EnablePwm<Channel::kA>(kDuty);
 }
 
-Status EnableOutput(atmega_timer::Timer2& timer) {
+utl::Status EnableOutput(atmega_timer::Timer2& timer) {
   return timer.EnablePwm<Channel::kB>(kDuty);
 }
 
@@ -235,11 +239,11 @@ void DisableOutput(atmega_timer::Timer2& timer) {
   timer.DisablePwm<Channel::kB>();
 }
 #else
-Status EnableOutput(atmega_timer::Timer1Ctc& timer) {
+utl::Status EnableOutput(atmega_timer::Timer1Ctc& timer) {
   return timer.EnableToggle<Channel::kA>();
 }
 
-Status EnableOutput(atmega_timer::Timer2Ctc& timer) {
+utl::Status EnableOutput(atmega_timer::Timer2Ctc& timer) {
   return timer.EnableToggle<Channel::kB>();
 }
 
@@ -291,6 +295,7 @@ void End() {
 
 void setup() {
   Serial.begin(kBaudRate);
+  atmega_timer::UseErrorMessages();
 #ifdef ATMEGATIMER_PWM
   CheckTimer(atmega_timer::timer2, F("timer2"));
   CheckTimer(atmega_timer::timer1, F("timer1"));

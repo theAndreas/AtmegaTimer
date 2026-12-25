@@ -8,7 +8,9 @@
  */
 
 #include <AtmegaTimer.h>
+#include <Utl.h>
 #include <stdint.h>
+#include <utl/attributes.h>
 
 namespace {
 
@@ -24,11 +26,10 @@ void setup() {
   pinMode(kLedPin, OUTPUT);
   // 1000 microseconds, and the callback. Nothing to do on a refusal here: the
   // period is in range, and the timer is begun once.
-  atmega_timer::Discard(atmega_timer::timer2.Begin(1000, OnTick));
+  utl::Discard(atmega_timer::timer2.Begin(1000, OnTick));
   // Half of the period high: 512 of atmega_timer::kDutyMax, 1023.
-  atmega_timer::Discard(
-      atmega_timer::timer2.EnablePwm<atmega_timer::Channel::kB>(512));
-  atmega_timer::Discard(atmega_timer::timer2.Start());
+  utl::Discard(atmega_timer::timer2.EnablePwm<atmega_timer::Channel::kB>(512));
+  utl::Discard(atmega_timer::timer2.Start());
 }
 
 void loop() {}

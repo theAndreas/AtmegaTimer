@@ -8,21 +8,24 @@
  * Timer1, with one of 16.
  */
 
+#include <Utl.h>
 #include <avr/io.h>
 #include <gtest/gtest.h>
 #include <stdint.h>
+#include <utl/bit.h>
+#include <utl/result.h>
+#include <utl/status.h>
 
 #include <array>
 #include <string>
 
-#include "atmega_timer/Bit.h"
+#include "atmega_timer/Error.h"
 #include "atmega_timer/Modes/ctc.h"
 #include "atmega_timer/Modes/phase_correct_pwm.h"
 #include "atmega_timer/Timer1/timer1.h"
 #include "atmega_timer/Timer1/timer1_traits.h"
 #include "atmega_timer/Timer2/timer2.h"
 #include "atmega_timer/Timer2/timer2_traits.h"
-#include "atmega_timer/status.h"
 #include "test/printers.h"  // IWYU pragma: keep
 
 namespace atmega_timer {
@@ -41,7 +44,7 @@ constexpr uint64_t kLongestPeriodInClocks{uint64_t{2} * 256 * 1024};
 uint64_t Prescaler() {
   constexpr std::array<uint64_t, 8> kPrescalers{0,  1,   8,   32,
                                                 64, 128, 256, 1024};
-  return kPrescalers.at(Bit<uint8_t>::ReadBitGroup(TCCR2B, 0x07u));
+  return kPrescalers.at(utl::Bit<uint8_t>::ReadBitGroup(TCCR2B, 0x07u));
 }
 
 // The period OCR2A and TCCR2B make, in clocks.
@@ -70,8 +73,8 @@ TEST_F(ClockTest, TheLongestPeriodIsTheLastThatFits) {
 }
 
 TEST_F(ClockTest, TheLongestPeriodIsTakenAndOneMoreRefused) {
-  ASSERT_EQ(timer().Begin(Timer2::kPeriodMax), Error::kOk);
-  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().Begin(Timer2::kPeriodMax), utl::Status::Ok());
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
   EXPECT_EQ(Prescaler(), 1024u);
 
   EXPECT_EQ(timer().SetPeriod(static_cast<TimeType>(Timer2::kPeriodMax + 1u)),
@@ -81,14 +84,15 @@ TEST_F(ClockTest, TheLongestPeriodIsTakenAndOneMoreRefused) {
 // Each period is met to less than a step of the counter up and one down, and
 // the two clocks that dividing by 2 and by the prescaler may cut.
 TEST_F(ClockTest, EachPeriodIsMetWithinAStep) {
-  ASSERT_EQ(timer().Begin(), Error::kOk);
+  ASSERT_EQ(timer().Begin(), utl::Status::Ok());
   // The prescaler is in TCCR2B while the timer runs.
-  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
   constexpr std::array<uint32_t, 8> kPeriods{2,    3,     10,    100,
                                              1000, 10000, 20000, 26214};
 
   for (uint32_t const period : kPeriods) {
-    ASSERT_EQ(timer().SetPeriod(static_cast<TimeType>(period)), Error::kOk)
+    ASSERT_EQ(timer().SetPeriod(static_cast<TimeType>(period)),
+              utl::Status::Ok())
         << period << " us";
     uint64_t const wanted{period * kClock / kMicrosecondsPerSecond};
 
@@ -102,19 +106,20 @@ TEST_F(ClockTest, APeriodShorterThanAStepIsRefused) {
   // One step up and one down at no prescaler: two clocks.
   constexpr bool kOneMicrosecondIsAStep{(2 * kMicrosecondsPerSecond) <= kClock};
 
-  EXPECT_EQ(timer().Begin(1u),
-            kOneMicrosecondIsAStep ? Error::kOk : Error::kPeriodOutOfRange);
+  EXPECT_EQ(timer().Begin(1u), kOneMicrosecondIsAStep
+                                   ? utl::Status::Ok()
+                                   : Error::kPeriodOutOfRange);
 }
 
 TEST_F(ClockTest, ReadIsTheTimeOfTheStepsCounted) {
-  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
-  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u), utl::Status::Ok());
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
   TCNT2.Set(50, true);
 
-  Result<TimeType> const result{timer().Read()};
+  utl::Result<TimeType> const result{timer().Read()};
 
   ASSERT_TRUE(result.IsOk());
-  EXPECT_EQ(result.GetValue(),
+  EXPECT_EQ(result.ValueOr(0u),
             50 * Prescaler() * kMicrosecondsPerSecond / kClock);
 }
 
@@ -125,7 +130,7 @@ constexpr uint64_t kLongestPeriodOfTimer1InClocks{uint64_t{2} * 65536 * 1024};
 // The prescaler TCCR1B selects, 0 while the timer does not run.
 uint64_t PrescalerOfTimer1() {
   constexpr std::array<uint64_t, 6> kPrescalers{0, 1, 8, 64, 256, 1024};
-  return kPrescalers.at(Bit<uint8_t>::ReadBitGroup(TCCR1B, 0x07u));
+  return kPrescalers.at(utl::Bit<uint8_t>::ReadBitGroup(TCCR1B, 0x07u));
 }
 
 // The period ICR1 and TCCR1B make, in clocks.
@@ -156,8 +161,8 @@ TEST_F(Timer1ClockTest, TheLongestPeriodIsTheLastThatFits) {
 }
 
 TEST_F(Timer1ClockTest, TheLongestPeriodIsTakenAndOneMoreRefused) {
-  ASSERT_EQ(timer().Begin(Timer1::kPeriodMax), Error::kOk);
-  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().Begin(Timer1::kPeriodMax), utl::Status::Ok());
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
   EXPECT_EQ(PrescalerOfTimer1(), 1024u);
 
   EXPECT_EQ(timer().SetPeriod(Timer1::kPeriodMax + 1u),
@@ -167,15 +172,15 @@ TEST_F(Timer1ClockTest, TheLongestPeriodIsTakenAndOneMoreRefused) {
 // The steps up from the top and back down beyond 16 bits, of the prescaler of
 // a period of 4 s.
 TEST_F(Timer1ClockTest, ReadIsTheTimeOfTheStepsCounted) {
-  ASSERT_EQ(timer().Begin(4000000u), Error::kOk);
-  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().Begin(4000000u), utl::Status::Ok());
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
   TCNT1.Set(10, false);
 
-  Result<Timer1::TimeType> const result{timer().Read()};
+  utl::Result<Timer1::TimeType> const result{timer().Read()};
 
   ASSERT_TRUE(result.IsOk());
   uint64_t const steps{(uint64_t{2} * ICR1) - 10};
-  EXPECT_EQ(result.GetValue(),
+  EXPECT_EQ(result.ValueOr(0u),
             steps * PrescalerOfTimer1() * kMicrosecondsPerSecond / kClock);
 }
 
@@ -197,10 +202,10 @@ class Timer1PeriodAtClockTest : public ::testing::TestWithParam<uint32_t> {
 // Each period is met to less than a step of the counter up and one down, and
 // the two clocks that dividing by 2 and by the prescaler may cut.
 TEST_P(Timer1PeriodAtClockTest, IsMetWithinAStep) {
-  ASSERT_EQ(timer().Begin(GetParam()), Error::kOk);
+  ASSERT_EQ(timer().Begin(GetParam()), utl::Status::Ok());
 
   // The prescaler is in TCCR1B while the timer runs.
-  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
 
   uint64_t const wanted{GetParam() * kClock / kMicrosecondsPerSecond};
   EXPECT_LE(PeriodOfTimer1InClocks(), wanted);
@@ -244,8 +249,8 @@ TEST_F(CtcClockTest, TheLongestPeriodIsTheLastThatFits) {
 }
 
 TEST_F(CtcClockTest, TheLongestPeriodIsTakenAndOneMoreRefused) {
-  ASSERT_EQ(timer().Begin(Ctc<Timer2Traits>::kPeriodMax), Error::kOk);
-  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().Begin(Ctc<Timer2Traits>::kPeriodMax), utl::Status::Ok());
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
   EXPECT_EQ(Prescaler(), 1024u);
 
   EXPECT_EQ(timer().SetPeriod(
@@ -256,13 +261,14 @@ TEST_F(CtcClockTest, TheLongestPeriodIsTakenAndOneMoreRefused) {
 // Each period is met to less than a step of the counter: the clocks of the
 // microseconds are cut first, then the clocks of the prescaler.
 TEST_F(CtcClockTest, EachPeriodIsMetWithinAStep) {
-  ASSERT_EQ(timer().Begin(), Error::kOk);
+  ASSERT_EQ(timer().Begin(), utl::Status::Ok());
   // The prescaler is in TCCR2B while the timer runs.
-  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
   constexpr std::array<uint32_t, 7> kPeriods{2, 3, 10, 100, 1000, 10000, 13107};
 
   for (uint32_t const period : kPeriods) {
-    ASSERT_EQ(timer().SetPeriod(static_cast<TimeType>(period)), Error::kOk)
+    ASSERT_EQ(timer().SetPeriod(static_cast<TimeType>(period)),
+              utl::Status::Ok())
         << period << " us";
     // Running, the period waits for the match.
     timer().OnInterrupt();
@@ -278,19 +284,20 @@ TEST_F(CtcClockTest, APeriodOfOneStepIsRefused) {
   constexpr bool kOneMicrosecondIsTwoSteps{(2 * kMicrosecondsPerSecond) <=
                                            kClock};
 
-  EXPECT_EQ(timer().Begin(1u),
-            kOneMicrosecondIsTwoSteps ? Error::kOk : Error::kPeriodOutOfRange);
+  EXPECT_EQ(timer().Begin(1u), kOneMicrosecondIsTwoSteps
+                                   ? utl::Status::Ok()
+                                   : Error::kPeriodOutOfRange);
 }
 
 TEST_F(CtcClockTest, ReadIsTheTimeOfTheStepsCounted) {
-  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
-  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u), utl::Status::Ok());
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
   TCNT2.Set(50, true);
 
-  Result<TimeType> const result{timer().Read()};
+  utl::Result<TimeType> const result{timer().Read()};
 
   ASSERT_TRUE(result.IsOk());
-  EXPECT_EQ(result.GetValue(),
+  EXPECT_EQ(result.ValueOr(0u),
             50 * Prescaler() * kMicrosecondsPerSecond / kClock);
 }
 
@@ -320,8 +327,8 @@ TEST_F(Timer1CtcClockTest, TheLongestPeriodIsTheLastThatFits) {
 }
 
 TEST_F(Timer1CtcClockTest, TheLongestPeriodIsTakenAndOneMoreRefused) {
-  ASSERT_EQ(timer().Begin(Ctc<Timer1Traits>::kPeriodMax), Error::kOk);
-  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().Begin(Ctc<Timer1Traits>::kPeriodMax), utl::Status::Ok());
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
   EXPECT_EQ(PrescalerOfTimer1(), 1024u);
 
   EXPECT_EQ(timer().SetPeriod(Ctc<Timer1Traits>::kPeriodMax + 1u),
@@ -330,10 +337,10 @@ TEST_F(Timer1CtcClockTest, TheLongestPeriodIsTakenAndOneMoreRefused) {
 
 // Each period is met to less than a step of the counter.
 TEST_P(Timer1CtcClockTest, IsMetWithinAStep) {
-  ASSERT_EQ(timer().Begin(GetParam()), Error::kOk);
+  ASSERT_EQ(timer().Begin(GetParam()), utl::Status::Ok());
 
   // The prescaler is in TCCR1B while the timer runs.
-  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
 
   uint64_t const wanted{GetParam() * kClock / kMicrosecondsPerSecond};
   uint64_t const period{(uint64_t{ICR1} + 1) * PrescalerOfTimer1()};

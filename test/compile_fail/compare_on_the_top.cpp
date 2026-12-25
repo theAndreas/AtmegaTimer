@@ -8,14 +8,17 @@
 // The clock a board's build defines, which this call of the compiler does not.
 #define F_CPU 16000000uL
 
+#include <Utl.h>
+#include <utl/attributes.h>
+
+#include "atmega_timer/Error.h"
 #include "atmega_timer/Modes/ctc.h"
 #include "atmega_timer/Timer2/timer2_ctc.h"
-#include "atmega_timer/status.h"
 
 void OnPoint() {}
 
 void EnableCompareOnChannelA() {
-  atmega_timer::Discard(
+  utl::Discard(
       atmega_timer::timer2_ctc.EnableCompare<atmega_timer::Channel::kA>(
           500u, OnPoint));
 }

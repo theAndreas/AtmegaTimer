@@ -15,13 +15,16 @@
 #define ATMEGATIMER_SRC_ATMEGA_TIMER_MODES_PHASE_CORRECT_PWM_H_
 
 #include <Arduino.h>
+#include <Utl.h>
 #include <stdint.h>
+#include <utl/array.h>
+#include <utl/attributes.h>
+#include <utl/bit.h>
+#include <utl/result.h>
+#include <utl/status.h>
 
-#include "atmega_timer/Bit.h"
+#include "atmega_timer/Error.h"
 #include "atmega_timer/Modes/core.h"
-#include "atmega_timer/Utility/array.h"
-#include "atmega_timer/attributes.h"
-#include "atmega_timer/status.h"
 
 namespace atmega_timer {
 
@@ -45,7 +48,8 @@ constexpr uint32_t kDutyRounding{kDutyMax / 2u};
  */
 template <typename Counter>
 constexpr uint64_t LongestPeriodInClocks(uint8_t shift_largest) {
-  return Bit<uint64_t>::ShiftUp(CounterValues<Counter>(), shift_largest) * 2u;
+  return utl::Bit<uint64_t>::ShiftUp(CounterValues<Counter>(), shift_largest) *
+         2u;
 }
 /*! \endcond */
 
@@ -95,7 +99,7 @@ class PhaseCorrectPwm
    * It breaks analogWrite() on that pin. Each channel has a duty of its own.
    *
    * \code{.cpp}
-   * atmega_timer::Discard(
+   * utl::Discard(
    *     atmega_timer::timer2.EnablePwm<atmega_timer::Channel::kB>(512));
    * \endcode
    *
@@ -104,7 +108,7 @@ class PhaseCorrectPwm
    * \return Error::kNotBegun, or Error::kDutyOutOfRange
    */
   template <Channel Which>
-  ATMEGATIMER_NODISCARD Status EnablePwm(uint16_t duty) {
+  UTL_NODISCARD utl::Status EnablePwm(uint16_t duty) {
     static_assert(Base::HasChannel(Which), "the timer has no such channel");
     if (this->GetState() == State::kNotBegun) {
       return Error::kNotBegun;
@@ -125,7 +129,7 @@ class PhaseCorrectPwm
    * \return Error::kNotBegun, or Error::kDutyOutOfRange
    */
   template <Channel Which>
-  ATMEGATIMER_NODISCARD Status SetPwmDuty(uint16_t duty) {
+  UTL_NODISCARD utl::Status SetPwmDuty(uint16_t duty) {
     static_assert(Base::HasChannel(Which), "the timer has no such channel");
     if (this->GetState() == State::kNotBegun) {
       return Error::kNotBegun;
@@ -135,7 +139,7 @@ class PhaseCorrectPwm
     }
     duties_[Base::IndexOf(Which)] = duty;
     Base::Store(CompareOutputOf<Which>::Compare(), CompareValue(duty));
-    return Error::kOk;
+    return utl::Status::Ok();
   }
 
   /*!
@@ -158,7 +162,7 @@ class PhaseCorrectPwm
    *
    * \return The time in microseconds, or Error::kNotRunning
    */
-  ATMEGATIMER_NODISCARD Result<TimeType> Read() {
+  UTL_NODISCARD utl::Result<TimeType> Read() {
     if (this->GetState() != State::kRunning) {
       return Error::kNotRunning;
     }
@@ -174,8 +178,8 @@ class PhaseCorrectPwm
       steps = (2u * top) - steps;
     }
     // The time is below kPeriodMax, which TimeType holds.
-    uint32_t const clocks{
-        Bit<uint32_t>::ShiftUp(steps, Traits::ShiftOf(this->clock_select()))};
+    uint32_t const clocks{utl::Bit<uint32_t>::ShiftUp(
+        steps, Traits::ShiftOf(this->clock_select()))};
     return static_cast<TimeType>(internal::MicrosecondsOf(clocks));
   }
 
@@ -208,7 +212,7 @@ class PhaseCorrectPwm
       return 0u;
     }
     uint32_t const steps{
-        Bit<uint32_t>::ShiftDown(half, Traits::ShiftOf(clock_select))};
+        utl::Bit<uint32_t>::ShiftDown(half, Traits::ShiftOf(clock_select))};
     return static_cast<Counter>(steps);
   }
 
@@ -240,7 +244,7 @@ class PhaseCorrectPwm
 
   // The duty SetPwmDuty() was given to each channel, which a new period
   // applies to its top.
-  internal::array<uint16_t, Mode::kChannelCount> duties_{};
+  utl::array<uint16_t, Mode::kChannelCount> duties_{};
 };
 
 /*! \cond */

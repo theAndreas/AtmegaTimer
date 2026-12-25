@@ -11,10 +11,13 @@
  * shows on Timer1.
  */
 
+#include <Utl.h>
 #include <avr/interrupt.h>
 #include <avr/io.h>
 #include <gtest/gtest.h>
 #include <stdint.h>
+#include <utl/result.h>
+#include <utl/status.h>
 
 #include <string>
 
@@ -23,7 +26,6 @@
 #include "atmega_timer/Timer3/timer3.h"
 #include "atmega_timer/Timer4/timer4.h"
 #include "atmega_timer/Timer5/timer5.h"
-#include "atmega_timer/status.h"
 #include "test/Timer3To5/timers3_to_5.h"
 #include "test/printers.h"  // IWYU pragma: keep
 
@@ -82,7 +84,7 @@ TYPED_TEST(Timer3To5Test, BeginSetsPhaseAndFrequencyCorrectPwmWithoutAClock) {
   TypeParam::Tccra() = 0xFF;
   TypeParam::Tccrb() = 0xFF;
 
-  EXPECT_EQ(this->timer().Begin(), Error::kOk);
+  EXPECT_EQ(this->timer().Begin(), utl::Status::Ok());
 
   // Mode 8 is WGMn3 alone, with ICRn as the top; no output yet.
   EXPECT_EQ(TypeParam::Tccra(), 0x00);
@@ -96,9 +98,9 @@ TYPED_TEST(Timer3To5Test, TheLongestPeriodIsAbout8Seconds) {
 
 // The period is 2 * ICRn * prescaler / 16 MHz: up to ICRn and down again.
 TYPED_TEST(Timer3To5Test, StartSetsTheTopAndThePrescaler) {
-  ASSERT_EQ(this->timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(this->timer().Begin(1000u), utl::Status::Ok());
 
-  ASSERT_EQ(this->timer().Start(), Error::kOk);
+  ASSERT_EQ(this->timer().Start(), utl::Status::Ok());
 
   EXPECT_EQ(TypeParam::Icr(), 8000);
   // CSn0 alone: the CPU's clock.
@@ -106,9 +108,10 @@ TYPED_TEST(Timer3To5Test, StartSetsTheTopAndThePrescaler) {
 }
 
 TYPED_TEST(Timer3To5Test, EnablePwmOfChannelADrivesItsPin) {
-  ASSERT_EQ(this->timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(this->timer().Begin(1000u), utl::Status::Ok());
 
-  EXPECT_EQ(this->timer().template EnablePwm<Channel::kA>(512), Error::kOk);
+  EXPECT_EQ(this->timer().template EnablePwm<Channel::kA>(512),
+            utl::Status::Ok());
 
   EXPECT_EQ(mock_pin_mode[TypeParam::kPinA], OUTPUT);
   // COMnA1, non-inverting.
@@ -118,9 +121,10 @@ TYPED_TEST(Timer3To5Test, EnablePwmOfChannelADrivesItsPin) {
 }
 
 TYPED_TEST(Timer3To5Test, EnablePwmOfChannelBDrivesItsPin) {
-  ASSERT_EQ(this->timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(this->timer().Begin(1000u), utl::Status::Ok());
 
-  EXPECT_EQ(this->timer().template EnablePwm<Channel::kB>(256), Error::kOk);
+  EXPECT_EQ(this->timer().template EnablePwm<Channel::kB>(256),
+            utl::Status::Ok());
 
   EXPECT_EQ(mock_pin_mode[TypeParam::kPinB], OUTPUT);
   // COMnB1, non-inverting.
@@ -130,9 +134,10 @@ TYPED_TEST(Timer3To5Test, EnablePwmOfChannelBDrivesItsPin) {
 }
 
 TYPED_TEST(Timer3To5Test, EnablePwmOfChannelCDrivesItsPin) {
-  ASSERT_EQ(this->timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(this->timer().Begin(1000u), utl::Status::Ok());
 
-  EXPECT_EQ(this->timer().template EnablePwm<Channel::kC>(768), Error::kOk);
+  EXPECT_EQ(this->timer().template EnablePwm<Channel::kC>(768),
+            utl::Status::Ok());
 
   EXPECT_EQ(mock_pin_mode[TypeParam::kPinC], OUTPUT);
   // COMnC1, non-inverting.
@@ -142,8 +147,9 @@ TYPED_TEST(Timer3To5Test, EnablePwmOfChannelCDrivesItsPin) {
 }
 
 TYPED_TEST(Timer3To5Test, DisablePwmOfChannelCDisconnectsIt) {
-  ASSERT_EQ(this->timer().Begin(1000u), Error::kOk);
-  ASSERT_EQ(this->timer().template EnablePwm<Channel::kC>(768), Error::kOk);
+  ASSERT_EQ(this->timer().Begin(1000u), utl::Status::Ok());
+  ASSERT_EQ(this->timer().template EnablePwm<Channel::kC>(768),
+            utl::Status::Ok());
 
   this->timer().template DisablePwm<Channel::kC>();
 
@@ -151,12 +157,15 @@ TYPED_TEST(Timer3To5Test, DisablePwmOfChannelCDisconnectsIt) {
 }
 
 TYPED_TEST(Timer3To5Test, SetPeriodKeepsTheShareOfTheDutyOfEachChannel) {
-  ASSERT_EQ(this->timer().Begin(1000u), Error::kOk);
-  ASSERT_EQ(this->timer().template EnablePwm<Channel::kA>(512), Error::kOk);
-  ASSERT_EQ(this->timer().template EnablePwm<Channel::kB>(256), Error::kOk);
-  ASSERT_EQ(this->timer().template EnablePwm<Channel::kC>(768), Error::kOk);
+  ASSERT_EQ(this->timer().Begin(1000u), utl::Status::Ok());
+  ASSERT_EQ(this->timer().template EnablePwm<Channel::kA>(512),
+            utl::Status::Ok());
+  ASSERT_EQ(this->timer().template EnablePwm<Channel::kB>(256),
+            utl::Status::Ok());
+  ASSERT_EQ(this->timer().template EnablePwm<Channel::kC>(768),
+            utl::Status::Ok());
 
-  ASSERT_EQ(this->timer().SetPeriod(2000u), Error::kOk);
+  ASSERT_EQ(this->timer().SetPeriod(2000u), utl::Status::Ok());
 
   // 512, 256 and 768 / 1023 of the new top, 16000, rounded.
   ASSERT_EQ(TypeParam::Icr(), 16000);
@@ -166,9 +175,9 @@ TYPED_TEST(Timer3To5Test, SetPeriodKeepsTheShareOfTheDutyOfEachChannel) {
 }
 
 TYPED_TEST(Timer3To5Test, StartEnablesTheOverflowInterrupt) {
-  ASSERT_EQ(this->timer().Begin(1000u, CountOverflow), Error::kOk);
+  ASSERT_EQ(this->timer().Begin(1000u, CountOverflow), utl::Status::Ok());
 
-  ASSERT_EQ(this->timer().Start(), Error::kOk);
+  ASSERT_EQ(this->timer().Start(), utl::Status::Ok());
 
   // TOIEn, and TOVn written to clear the flag.
   EXPECT_EQ(TypeParam::Timsk(), 0x01);
@@ -177,20 +186,20 @@ TYPED_TEST(Timer3To5Test, StartEnablesTheOverflowInterrupt) {
 
 // At 100 ms the prescaler is 64: a step of the counter is 4 us.
 TYPED_TEST(Timer3To5Test, ReadCountsTheStepsOfItsCounter) {
-  ASSERT_EQ(this->timer().Begin(100000u), Error::kOk);
-  ASSERT_EQ(this->timer().Start(), Error::kOk);
+  ASSERT_EQ(this->timer().Begin(100000u), utl::Status::Ok());
+  ASSERT_EQ(this->timer().Start(), utl::Status::Ok());
   TypeParam::Tcnt().Set(10000, true);
 
-  Result<typename TypeParam::Timer::TimeType> const result{
+  utl::Result<typename TypeParam::Timer::TimeType> const result{
       this->timer().Read()};
 
   ASSERT_TRUE(result.IsOk());
-  EXPECT_EQ(result.GetValue(), 40000u);
+  EXPECT_EQ(result.ValueOr(0u), 40000u);
 }
 
 TYPED_TEST(Timer3To5Test, TheOverflowInterruptCallsTheCallbackOfItsObject) {
-  ASSERT_EQ(TypeParam::Object().Begin(1000u, CountOverflow), Error::kOk);
-  ASSERT_EQ(TypeParam::Object().Start(), Error::kOk);
+  ASSERT_EQ(TypeParam::Object().Begin(1000u, CountOverflow), utl::Status::Ok());
+  ASSERT_EQ(TypeParam::Object().Start(), utl::Status::Ok());
 
   TypeParam::Interrupt();
 

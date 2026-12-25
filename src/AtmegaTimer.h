@@ -17,8 +17,8 @@
  * void OnTick() { ... }  // every millisecond
  *
  * void setup() {
- *   atmega_timer::Discard(atmega_timer::timer2.Begin(1000, OnTick));
- *   atmega_timer::Discard(atmega_timer::timer2.Start());
+ *   utl::Discard(atmega_timer::timer2.Begin(1000, OnTick));
+ *   utl::Discard(atmega_timer::timer2.Start());
  * }
  * \endcode
  */
@@ -32,6 +32,10 @@
 #ifndef ATMEGATIMER_SRC_ATMEGATIMER_H_
 #define ATMEGATIMER_SRC_ATMEGATIMER_H_
 
+#include <Utl.h>             // IWYU pragma: export
+#include <utl/attributes.h>  // IWYU pragma: export
+
+#include "atmega_timer/Error.h"                    // IWYU pragma: export
 #include "atmega_timer/Modes/core.h"               // IWYU pragma: export
 #include "atmega_timer/Modes/ctc.h"                // IWYU pragma: export
 #include "atmega_timer/Modes/phase_correct_pwm.h"  // IWYU pragma: export
@@ -51,7 +55,5 @@
 #include "atmega_timer/Timer5/timer5.h"            // IWYU pragma: export
 #include "atmega_timer/Timer5/timer5_ctc.h"        // IWYU pragma: export
 #include "atmega_timer/Timer5/timer5_traits.h"     // IWYU pragma: export
-#include "atmega_timer/attributes.h"               // IWYU pragma: export
-#include "atmega_timer/status.h"                   // IWYU pragma: export
 
 #endif  // ATMEGATIMER_SRC_ATMEGATIMER_H_
