@@ -11,7 +11,10 @@
  */
 
 #include <AtmegaTimer.h>
+#include <Utl.h>
 #include <stdint.h>
+#include <utl/result.h>
+#include <utl/status.h>
 
 namespace {
 
@@ -26,11 +29,12 @@ constexpr uint16_t kQuarter{256};
 constexpr uint16_t kThreeQuarters{767};
 
 // Prints why a call was refused and stops there, as the rest would not work.
-void Check(atmega_timer::Status status, __FlashStringHelper const* call) {
+void Check(utl::Status status, __FlashStringHelper const* call) {
   if (!status.IsOk()) {
     Serial.print(call);
     Serial.print(F(": "));
-    Serial.println(status.GetErrorText());
+    status.PrintTo(Serial);
+    Serial.println();
     while (true) {
     }
   }
@@ -40,6 +44,7 @@ void Check(atmega_timer::Status status, __FlashStringHelper const* call) {
 
 void setup() {
   Serial.begin(kBaudRate);
+  atmega_timer::UseErrorMessages();
   auto& timer{atmega_timer::timer1};
   Check(timer.Begin(kFastPeriod), F("Begin"));
   Check(timer.EnablePwm<Channel::kA>(kQuarter), F("EnablePwm A"));
@@ -48,10 +53,10 @@ void setup() {
 
   delay(1000);
   Check(timer.SetPeriod(kSlowPeriod), F("SetPeriod"));
-  atmega_timer::Result<TimeType> const elapsed{timer.Read()};
-  Check(elapsed.GetError(), F("Read"));
+  utl::Result<TimeType> const elapsed{timer.Read()};
+  Check(elapsed.status(), F("Read"));
   Serial.print(F("Since the bottom: "));
-  Serial.print(elapsed.GetValue());
+  Serial.print(elapsed.ValueOr(0u));
   Serial.println(F(" us"));
 }
 

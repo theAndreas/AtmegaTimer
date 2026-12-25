@@ -35,6 +35,37 @@ else()
   set(check_standards gnu++11 c++17)
 endif()
 
+# Utl, in the version library.properties pins for a sketch, so that the tests compile the
+# library against the same. Its headers here, its sources below: its own CMakeLists.txt builds
+# its tests, against a mock of its own, so SOURCE_SUBDIR names a folder it does not have, and
+# FetchContent only fetches. SYSTEM, as its headers are not the project's to warn about.
+file(STRINGS library.properties depends REGEX "^depends=")
+string(REGEX MATCH "Utl \\(=([0-9.]+)\\)" utl_depends "${depends}")
+if(NOT utl_depends)
+  message(FATAL_ERROR "library.properties pins no version of Utl in its depends=.")
+endif()
+include(FetchContent)
+FetchContent_Declare(utl GIT_REPOSITORY https://github.com/theAndreas/Utl.git
+                         GIT_TAG v${CMAKE_MATCH_1} GIT_SHALLOW TRUE SOURCE_SUBDIR headers-only)
+FetchContent_MakeAvailable(utl)
+
+# The mock of the Arduino core, which the library and Utl share.
+add_library(arduino_mock STATIC test/mock/Arduino.cpp)
+target_include_directories(arduino_mock PUBLIC test/mock)
+target_compile_options(arduino_mock PRIVATE -std=${library_standard} ${CHECK_WARNINGS}
+                                            ${CHECK_INSTRUMENT})
+
+# Utl's sources, which the library's errors take: built against the mock, without the project's
+# warnings and not counted by --coverage, as they are not the project's code; under the
+# sanitizers as the tests are.
+file(GLOB_RECURSE utl_sources CONFIGURE_DEPENDS ${utl_SOURCE_DIR}/src/utl/*.cpp)
+add_library(utl STATIC ${utl_sources})
+target_include_directories(utl SYSTEM PUBLIC ${utl_SOURCE_DIR}/src)
+target_link_libraries(utl PUBLIC arduino_mock)
+set(utl_instrument ${CHECK_INSTRUMENT})
+list(REMOVE_ITEM utl_instrument --coverage -fcondition-coverage)
+target_compile_options(utl PRIVATE -std=${library_standard} ${utl_instrument})
+
 # Recursive, as a module has a folder of its own (docs/coding-style.md F-12).
 file(GLOB_RECURSE library_sources CONFIGURE_DEPENDS src/atmega_timer/*.cpp)
 file(GLOB_RECURSE test_sources CONFIGURE_DEPENDS test/*Test.cpp test/*_test.cpp)
@@ -53,9 +84,9 @@ function(add_variant name)
     set(arg_TESTS ${test_sources})
   endif()
 
-  add_library(atmega_timer_${name} STATIC ${library_sources} test/mock/Arduino.cpp
-                                       test/mock/avr/io.cpp)
-  target_include_directories(atmega_timer_${name} PUBLIC src test/mock)
+  add_library(atmega_timer_${name} STATIC ${library_sources} test/mock/avr/io.cpp)
+  target_include_directories(atmega_timer_${name} PUBLIC src)
+  target_link_libraries(atmega_timer_${name} PUBLIC utl)
   # The CPU's clock, which the board's build defines.
   target_compile_definitions(atmega_timer_${name} PUBLIC F_CPU=${arg_CLOCK} ${arg_DEFINES})
   target_compile_options(atmega_timer_${name} PRIVATE -std=${library_standard} ${CHECK_WARNINGS}
@@ -100,4 +131,5 @@ add_variant(20mhz CLOCK 20000000uL TESTS test/Modes/ClockTest.cpp)
 
 # Both in gnu++11, as a sketch is built, and in C++17, as the tests are; or in C++20 alone.
 add_compile_fail_tests(DIRECTORY ${CMAKE_SOURCE_DIR}/test/compile_fail STANDARDS ${check_standards}
-                       INCLUDES ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/test/mock)
+                       INCLUDES ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/test/mock
+                                ${utl_SOURCE_DIR}/src)

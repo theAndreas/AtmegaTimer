@@ -16,13 +16,16 @@
 #define ATMEGATIMER_SRC_ATMEGA_TIMER_MODES_CTC_H_
 
 #include <Arduino.h>
+#include <Utl.h>
 #include <stdint.h>
 #include <util/atomic.h>
+#include <utl/attributes.h>
+#include <utl/bit.h>
+#include <utl/result.h>
+#include <utl/status.h>
 
-#include "atmega_timer/Bit.h"
+#include "atmega_timer/Error.h"
 #include "atmega_timer/Modes/core.h"
-#include "atmega_timer/attributes.h"
-#include "atmega_timer/status.h"
 
 namespace atmega_timer {
 
@@ -36,7 +39,7 @@ namespace internal {
  */
 template <typename Counter>
 constexpr uint64_t LongestCtcPeriodInClocks(uint8_t shift_largest) {
-  return Bit<uint64_t>::ShiftUp(CounterValues<Counter>(), shift_largest);
+  return utl::Bit<uint64_t>::ShiftUp(CounterValues<Counter>(), shift_largest);
 }
 /*! \endcond */
 
@@ -94,7 +97,7 @@ class Ctc
    * every period, whatever the period.
    *
    * \code{.cpp}
-   * atmega_timer::Discard(
+   * utl::Discard(
    *     atmega_timer::timer2_ctc.EnableToggle<atmega_timer::Channel::kB>());
    * \endcode
    *
@@ -103,7 +106,7 @@ class Ctc
    *         compare of EnableCompare()
    */
   template <Channel Which>
-  ATMEGATIMER_NODISCARD Status EnableToggle() {
+  UTL_NODISCARD utl::Status EnableToggle() {
     static_assert(Base::HasChannel(Which), "the timer has no such channel");
     if (this->GetState() == State::kNotBegun) {
       return Error::kNotBegun;
@@ -114,7 +117,7 @@ class Ctc
     MatchAtTheBottom<Which>(OwnCompare<HasACompareOfItsOwn(Which)>{});
     pinMode(CompareOutputOf<Which>::kPin, OUTPUT);
     Base::SetBit(Traits::Tccra(), CompareOutputOf<Which>::kToggleBit);
-    return Error::kOk;
+    return utl::Status::Ok();
   }
 
   /*!
@@ -146,7 +149,7 @@ class Ctc
    *   // in the interrupt, half a period after the callback of Begin()
    * }
    *
-   * atmega_timer::Discard(
+   * utl::Discard(
    *     atmega_timer::timer1_ctc.EnableCompare<atmega_timer::Channel::kB>(
    *         500, OnHalf));
    * \endcode
@@ -160,8 +163,7 @@ class Ctc
    *         Error::kPointOutOfRange for a point at or beyond the period
    */
   template <Channel Which>
-  ATMEGATIMER_NODISCARD Status EnableCompare(TimeType point,
-                                             Callback callback) {
+  UTL_NODISCARD utl::Status EnableCompare(TimeType point, Callback callback) {
     static_assert(Base::HasChannel(Which), "the timer has no such channel");
     static_assert(HasACompareOfItsOwn(Which),
                   "the channel's compare value is the top");
@@ -169,7 +171,7 @@ class Ctc
     // would not fit 32 bits.
     uint32_t step{kStepsMax};
     if (point <= kPeriodMax) {
-      step = Bit<uint32_t>::ShiftDown(
+      step = utl::Bit<uint32_t>::ShiftDown(
           internal::PeriodInClocks(point),
           Traits::ShiftOf(this->period_clock_select()));
     }
@@ -190,8 +192,7 @@ class Ctc
    *         Error::kPointOutOfRange for a step beyond GetTop()
    */
   template <Channel Which>
-  ATMEGATIMER_NODISCARD Status EnableCompareAt(Counter step,
-                                               Callback callback) {
+  UTL_NODISCARD utl::Status EnableCompareAt(Counter step, Callback callback) {
     static_assert(Base::HasChannel(Which), "the timer has no such channel");
     static_assert(HasACompareOfItsOwn(Which),
                   "the channel's compare value is the top");
@@ -234,14 +235,14 @@ class Ctc
    *        clock.
    * \return The time in microseconds, or Error::kNotRunning
    */
-  ATMEGATIMER_NODISCARD Result<TimeType> Read() {
+  UTL_NODISCARD utl::Result<TimeType> Read() {
     if (this->GetState() != State::kRunning) {
       return Error::kNotRunning;
     }
     uint32_t const steps{Base::Load(Traits::Tcnt())};
     // The time is below kPeriodMax, which TimeType holds.
-    uint32_t const clocks{
-        Bit<uint32_t>::ShiftUp(steps, Traits::ShiftOf(this->clock_select()))};
+    uint32_t const clocks{utl::Bit<uint32_t>::ShiftUp(
+        steps, Traits::ShiftOf(this->clock_select()))};
     return static_cast<TimeType>(internal::MicrosecondsOf(clocks));
   }
 
@@ -283,8 +284,8 @@ class Ctc
   // Whether the compare match interrupt of a channel is on.
   template <Channel Which>
   static bool CompareIsOn(OwnCompare<true> /*own*/) {
-    return Bit<uint8_t>::ReadBit(Traits::Timsk(),
-                                 CompareOutputOf<Which>::kCompareInterruptBit);
+    return utl::Bit<uint8_t>::ReadBit(
+        Traits::Timsk(), CompareOutputOf<Which>::kCompareInterruptBit);
   }
 
   // A channel whose compare value is the top has no compare of its own.
@@ -299,15 +300,15 @@ class Ctc
    * cut.
    */
   template <Channel Which>
-  Status ArmCompare(uint32_t step, Callback callback) {
+  utl::Status ArmCompare(uint32_t step, Callback callback) {
     if (this->GetState() == State::kNotBegun) {
       return Error::kNotBegun;
     }
     if (callback == nullptr) {
       return Error::kNoCallback;
     }
-    if (Bit<uint8_t>::ReadBit(Traits::Tccra(),
-                              CompareOutputOf<Which>::kToggleBit)) {
+    if (utl::Bit<uint8_t>::ReadBit(Traits::Tccra(),
+                                   CompareOutputOf<Which>::kToggleBit)) {
       return Error::kChannelTaken;
     }
     if (step > this->top()) {
@@ -324,11 +325,11 @@ class Ctc
       // A flag is cleared by writing 1 to it: a match flagged before would
       // call the callback at once.
       Traits::Tifr() =
-          Bit<uint8_t>::ToMask(CompareOutputOf<Which>::kCompareFlagBit);
+          utl::Bit<uint8_t>::ToMask(CompareOutputOf<Which>::kCompareFlagBit);
       Base::SetBit(Traits::Timsk(),
                    CompareOutputOf<Which>::kCompareInterruptBit);
     }
-    return Error::kOk;
+    return utl::Status::Ok();
   }
 
   /*
@@ -343,7 +344,7 @@ class Ctc
       return 0u;
     }
     uint32_t const steps{
-        Bit<uint32_t>::ShiftDown(clocks, Traits::ShiftOf(clock_select))};
+        utl::Bit<uint32_t>::ShiftDown(clocks, Traits::ShiftOf(clock_select))};
     // No step at all: a period of 0, or of 1 us below 1 MHz.
     if (steps == 0u) {
       return 0u;

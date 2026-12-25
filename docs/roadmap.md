@@ -64,8 +64,11 @@ the Library Manager.
 - **Each timer's object and interrupt lie in a source file of their own**, so that the linker
   takes only the vectors of the timers a sketch uses, and a sketch on Timer2 keeps `Servo` on
   Timer1.
-- **`Status`, `Error` and `Result` as in TimerTwo 2.0.0**, and with them its state machine and its
-  names.
+- **The state machine and the names of TimerTwo 2.0.0**, its errors among them; `Status` and
+  `Result` are Utl's (2026-12-25), as are the bit class and `Discard()`, in place of the library's
+  own copies: LedCube and other libraries on Utl then give a sketch one kind of `Status`. It makes
+  Utl a dependency of every sketch, which the user took for it. The texts of the errors are
+  linked where a sketch calls `UseErrorMessages()` alone.
 - **No global `TimeType`** (2026-11-11): each timer has its own, `Timer1::TimeType` of 32 bits, as
   its longest period is about 8.4 s at 16 MHz, and `Timer2::TimeType` of 16 bits from 8 MHz on; a
   global name that is right for one timer only misleads.

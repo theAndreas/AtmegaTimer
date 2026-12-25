@@ -16,12 +16,14 @@
 #ifndef ATMEGATIMER_SRC_ATMEGA_TIMER_MODES_CORE_H_
 #define ATMEGATIMER_SRC_ATMEGA_TIMER_MODES_CORE_H_
 
+#include <Utl.h>
 #include <stdint.h>
 #include <util/atomic.h>
+#include <utl/attributes.h>
+#include <utl/bit.h>
+#include <utl/status.h>
 
-#include "atmega_timer/Bit.h"
-#include "atmega_timer/attributes.h"
-#include "atmega_timer/status.h"
+#include "atmega_timer/Error.h"
 
 namespace atmega_timer {
 
@@ -107,9 +109,9 @@ inline void CallIfSet(Callback const volatile& callback) {
  * \brief What every mode of a timer shares: Begin() first, then Start(); a
  *        period, a callback, and the states between them.
  *
- * A function that can refuse returns a Status, and leaves the timer as it was
- * when it refuses. A sketch uses a mode, as the timer1 or timer2 that timer1.h
- * and timer2.h give, never this class itself.
+ * A function that can refuse returns a utl::Status, and leaves the timer as it
+ * was when it refuses. A sketch uses a mode, as the timer1 or timer2 that
+ * timer1.h and timer2.h give, never this class itself.
  *
  * \tparam Derived The mode, which derives from this class: `kPeriodMax`, its
  *                 longest period; `kStepsMax`, the most steps of the counter
@@ -149,8 +151,8 @@ class Core {
    * \param callback What the interrupt calls, or nullptr for none
    * \return Error::kBegunAlready, or Error::kPeriodOutOfRange as SetPeriod()
    */
-  ATMEGATIMER_NODISCARD Status Begin(TimeType period = kDefaultPeriod,
-                                     Callback callback = nullptr) {
+  UTL_NODISCARD utl::Status Begin(TimeType period = kDefaultPeriod,
+                                  Callback callback = nullptr) {
     ClockSelect clock_select{ClockSelect::kNoClock};
     Counter const top{Derived::TopOf(period, clock_select)};
     if (state_ != State::kNotBegun) {
@@ -165,9 +167,9 @@ class Core {
     state_ = State::kIdle;
     ApplyPeriod(top, clock_select);
     if (callback != nullptr) {
-      Discard(AttachInterrupt(callback));  // Not nullptr, so it attaches
+      utl::Discard(AttachInterrupt(callback));  // Not nullptr, so it attaches
     }
-    return Error::kOk;
+    return utl::Status::Ok();
   }
 
   /*!
@@ -184,7 +186,7 @@ class Core {
    * \return Error::kNotBegun, or Error::kPeriodOutOfRange for a period too
    *         long, or too short for one step of the counter: 0, or 1 below 2 MHz
    */
-  ATMEGATIMER_NODISCARD Status SetPeriod(TimeType period) {
+  UTL_NODISCARD utl::Status SetPeriod(TimeType period) {
     ClockSelect clock_select{ClockSelect::kNoClock};
     Counter const top{Derived::TopOf(period, clock_select)};
     if (state_ == State::kNotBegun) {
@@ -199,14 +201,14 @@ class Core {
     } else {
       ApplyPeriod(top, clock_select);
     }
-    return Error::kOk;
+    return utl::Status::Ok();
   }
 
   /*!
    * \brief Starts the counter at 0, and the interrupt if a callback is set.
    * \return Error::kNotBegun, or Error::kRunning
    */
-  ATMEGATIMER_NODISCARD Status Start() {
+  UTL_NODISCARD utl::Status Start() {
     if (state_ == State::kNotBegun) {
       return Error::kNotBegun;
     }
@@ -227,33 +229,33 @@ class Core {
       EnableInterrupt();
     }
     state_ = State::kRunning;
-    return Error::kOk;
+    return utl::Status::Ok();
   }
 
   /*!
    * \brief Stops the counter where it is.
    * \return Error::kNotRunning
    */
-  ATMEGATIMER_NODISCARD Status Stop() {
+  UTL_NODISCARD utl::Status Stop() {
     if (state_ != State::kRunning) {
       return Error::kNotRunning;
     }
     SelectClock(ClockSelect::kNoClock);
     state_ = State::kStopped;
-    return Error::kOk;
+    return utl::Status::Ok();
   }
 
   /*!
    * \brief Lets the counter go on from where Stop() stopped it.
    * \return Error::kNotStopped
    */
-  ATMEGATIMER_NODISCARD Status Resume() {
+  UTL_NODISCARD utl::Status Resume() {
     if (state_ != State::kStopped) {
       return Error::kNotStopped;
     }
     SelectClock(clock_select_);
     state_ = State::kRunning;
-    return Error::kOk;
+    return utl::Status::Ok();
   }
 
   /*!
@@ -262,7 +264,7 @@ class Core {
    * \param callback The function
    * \return Error::kNoCallback for nullptr
    */
-  ATMEGATIMER_NODISCARD Status AttachInterrupt(Callback callback) {
+  UTL_NODISCARD utl::Status AttachInterrupt(Callback callback) {
     if (callback == nullptr) {
       return Error::kNoCallback;
     }
@@ -276,7 +278,7 @@ class Core {
     if (has_counted) {
       EnableInterrupt();
     }
-    return Error::kOk;
+    return utl::Status::Ok();
   }
 
   /*!
@@ -365,7 +367,7 @@ class Core {
          ++select) {
       ClockSelect const candidate{static_cast<ClockSelect>(select)};
       uint32_t const steps{
-          Bit<uint32_t>::ShiftDown(clocks, Traits::ShiftOf(candidate))};
+          utl::Bit<uint32_t>::ShiftDown(clocks, Traits::ShiftOf(candidate))};
       if (steps <= Derived::kStepsMax) {
         return candidate;
       }
@@ -403,12 +405,12 @@ class Core {
 
   template <typename Register>
   static void SetBit(Register& reg, uint8_t bit) {
-    Bit<uint8_t>::SetBits(reg, Bit<uint8_t>::ToMask(bit));
+    utl::Bit<uint8_t>::SetBits(reg, utl::Bit<uint8_t>::ToMask(bit));
   }
 
   template <typename Register>
   static void ClearBit(Register& reg, uint8_t bit) {
-    Bit<uint8_t>::ClearBits(reg, Bit<uint8_t>::ToMask(bit));
+    utl::Bit<uint8_t>::ClearBits(reg, utl::Bit<uint8_t>::ToMask(bit));
   }
   /*! \endcond */
 
@@ -485,13 +487,13 @@ class Core {
    * flag is cleared by writing 1 to it, and only it: no read first.
    */
   static void EnableInterrupt() {
-    Traits::Tifr() = Bit<uint8_t>::ToMask(Mode::kFlagBit);
+    Traits::Tifr() = utl::Bit<uint8_t>::ToMask(Mode::kFlagBit);
     SetBit(Traits::Timsk(), Mode::kInterruptBit);
   }
 
   static void SelectClock(ClockSelect clock_select) {
-    Bit<uint8_t>::WriteBitGroup(Traits::Tccrb(), kClockSelectMask,
-                                static_cast<uint8_t>(clock_select));
+    utl::Bit<uint8_t>::WriteBitGroup(Traits::Tccrb(), kClockSelectMask,
+                                     static_cast<uint8_t>(clock_select));
   }
 
   // volatile, as the interrupt reads it: the store must not move past the

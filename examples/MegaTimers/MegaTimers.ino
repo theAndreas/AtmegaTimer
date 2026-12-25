@@ -12,7 +12,9 @@
  */
 
 #include <AtmegaTimer.h>
+#include <Utl.h>
 #include <stdint.h>
+#include <utl/status.h>
 
 #ifndef __AVR_ATmega2560__
 #error \
@@ -40,11 +42,12 @@ void ToggleLed() {
 }
 
 // Prints why a call was refused and stops there, as the rest would not work.
-void Check(atmega_timer::Status status, __FlashStringHelper const* call) {
+void Check(utl::Status status, __FlashStringHelper const* call) {
   if (!status.IsOk()) {
     Serial.print(call);
     Serial.print(F(": "));
-    Serial.println(status.GetErrorText());
+    status.PrintTo(Serial);
+    Serial.println();
     while (true) {
     }
   }
@@ -76,6 +79,7 @@ void StartLed() {
 
 void setup() {
   Serial.begin(kBaudRate);
+  atmega_timer::UseErrorMessages();
   pinMode(kLedPin, OUTPUT);
   StartPwms();
   StartToggle();

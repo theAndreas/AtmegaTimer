@@ -9,19 +9,22 @@
  * Timer1CtcTest shows on Timer1.
  */
 
+#include <Utl.h>
 #include <avr/interrupt.h>
 #include <avr/io.h>
 #include <gtest/gtest.h>
 #include <stdint.h>
+#include <utl/result.h>
+#include <utl/status.h>
 
 #include <string>
 
 #include "Arduino.h"
+#include "atmega_timer/Error.h"
 #include "atmega_timer/Modes/core.h"
 #include "atmega_timer/Timer3/timer3_ctc.h"
 #include "atmega_timer/Timer4/timer4_ctc.h"
 #include "atmega_timer/Timer5/timer5_ctc.h"
-#include "atmega_timer/status.h"
 #include "test/Timer3To5/timers3_to_5.h"
 #include "test/printers.h"  // IWYU pragma: keep
 
@@ -98,7 +101,7 @@ TYPED_TEST(Timer3To5CtcTest, BeginSetsCtcWithICRnAsTheTop) {
   TypeParam::Tccra() = 0xFF;
   TypeParam::Tccrb() = 0xFF;
 
-  EXPECT_EQ(this->timer().Begin(), Error::kOk);
+  EXPECT_EQ(this->timer().Begin(), utl::Status::Ok());
 
   // Mode 12 is WGMn3 and WGMn2; no output and no clock yet.
   EXPECT_EQ(TypeParam::Tccra(), 0x00);
@@ -107,9 +110,9 @@ TYPED_TEST(Timer3To5CtcTest, BeginSetsCtcWithICRnAsTheTop) {
 
 // The counter counts from 0 to ICRn, one step more than the top.
 TYPED_TEST(Timer3To5CtcTest, StartSetsTheTopAndThePrescaler) {
-  ASSERT_EQ(this->timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(this->timer().Begin(1000u), utl::Status::Ok());
 
-  ASSERT_EQ(this->timer().Start(), Error::kOk);
+  ASSERT_EQ(this->timer().Start(), utl::Status::Ok());
 
   EXPECT_EQ(TypeParam::Icr(), 15999);
   // CSn0 alone: the CPU's clock.
@@ -117,10 +120,11 @@ TYPED_TEST(Timer3To5CtcTest, StartSetsTheTopAndThePrescaler) {
 }
 
 TYPED_TEST(Timer3To5CtcTest, EnableToggleOfChannelATogglesItsPinAtTheBottom) {
-  ASSERT_EQ(this->timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(this->timer().Begin(1000u), utl::Status::Ok());
   TypeParam::OcrA() = 20000;
 
-  EXPECT_EQ(this->timer().template EnableToggle<Channel::kA>(), Error::kOk);
+  EXPECT_EQ(this->timer().template EnableToggle<Channel::kA>(),
+            utl::Status::Ok());
 
   EXPECT_EQ(mock_pin_mode[TypeParam::kPinA], OUTPUT);
   // COMnA0, toggle on a match.
@@ -129,10 +133,11 @@ TYPED_TEST(Timer3To5CtcTest, EnableToggleOfChannelATogglesItsPinAtTheBottom) {
 }
 
 TYPED_TEST(Timer3To5CtcTest, EnableToggleOfChannelBTogglesItsPinAtTheBottom) {
-  ASSERT_EQ(this->timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(this->timer().Begin(1000u), utl::Status::Ok());
   TypeParam::OcrB() = 20000;
 
-  EXPECT_EQ(this->timer().template EnableToggle<Channel::kB>(), Error::kOk);
+  EXPECT_EQ(this->timer().template EnableToggle<Channel::kB>(),
+            utl::Status::Ok());
 
   EXPECT_EQ(mock_pin_mode[TypeParam::kPinB], OUTPUT);
   // COMnB0, toggle on a match.
@@ -141,10 +146,11 @@ TYPED_TEST(Timer3To5CtcTest, EnableToggleOfChannelBTogglesItsPinAtTheBottom) {
 }
 
 TYPED_TEST(Timer3To5CtcTest, EnableToggleOfChannelCTogglesItsPinAtTheBottom) {
-  ASSERT_EQ(this->timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(this->timer().Begin(1000u), utl::Status::Ok());
   TypeParam::OcrC() = 20000;
 
-  EXPECT_EQ(this->timer().template EnableToggle<Channel::kC>(), Error::kOk);
+  EXPECT_EQ(this->timer().template EnableToggle<Channel::kC>(),
+            utl::Status::Ok());
 
   EXPECT_EQ(mock_pin_mode[TypeParam::kPinC], OUTPUT);
   // COMnC0, toggle on a match.
@@ -153,8 +159,9 @@ TYPED_TEST(Timer3To5CtcTest, EnableToggleOfChannelCTogglesItsPinAtTheBottom) {
 }
 
 TYPED_TEST(Timer3To5CtcTest, DisableToggleOfChannelCDisconnectsIt) {
-  ASSERT_EQ(this->timer().Begin(1000u), Error::kOk);
-  ASSERT_EQ(this->timer().template EnableToggle<Channel::kC>(), Error::kOk);
+  ASSERT_EQ(this->timer().Begin(1000u), utl::Status::Ok());
+  ASSERT_EQ(this->timer().template EnableToggle<Channel::kC>(),
+            utl::Status::Ok());
 
   this->timer().template DisableToggle<Channel::kC>();
 
@@ -163,9 +170,9 @@ TYPED_TEST(Timer3To5CtcTest, DisableToggleOfChannelCDisconnectsIt) {
 
 // In mode 12 the input capture flag marks the match at ICRn.
 TYPED_TEST(Timer3To5CtcTest, StartEnablesTheInputCaptureInterrupt) {
-  ASSERT_EQ(this->timer().Begin(1000u, CountMatch), Error::kOk);
+  ASSERT_EQ(this->timer().Begin(1000u, CountMatch), utl::Status::Ok());
 
-  ASSERT_EQ(this->timer().Start(), Error::kOk);
+  ASSERT_EQ(this->timer().Start(), utl::Status::Ok());
 
   // ICIEn, and ICFn written to clear the flag.
   EXPECT_EQ(TypeParam::Timsk(), 0x20);
@@ -174,21 +181,21 @@ TYPED_TEST(Timer3To5CtcTest, StartEnablesTheInputCaptureInterrupt) {
 
 // At 100 ms the prescaler is 64: a step of the counter is 4 us.
 TYPED_TEST(Timer3To5CtcTest, ReadCountsTheStepsOfItsCounter) {
-  ASSERT_EQ(this->timer().Begin(100000u), Error::kOk);
-  ASSERT_EQ(this->timer().Start(), Error::kOk);
+  ASSERT_EQ(this->timer().Begin(100000u), utl::Status::Ok());
+  ASSERT_EQ(this->timer().Start(), utl::Status::Ok());
   TypeParam::Tcnt().Set(10000, true);
 
-  Result<typename TypeParam::Timer::TimeType> const result{
+  utl::Result<typename TypeParam::Timer::TimeType> const result{
       this->timer().Read()};
 
   ASSERT_TRUE(result.IsOk());
-  EXPECT_EQ(result.GetValue(), 40000u);
+  EXPECT_EQ(result.ValueOr(0u), 40000u);
 }
 
 TYPED_TEST(Timer3To5CtcTest,
            TheInputCaptureInterruptCallsTheCallbackOfItsObject) {
-  ASSERT_EQ(TypeParam::Object().Begin(1000u, CountMatch), Error::kOk);
-  ASSERT_EQ(TypeParam::Object().Start(), Error::kOk);
+  ASSERT_EQ(TypeParam::Object().Begin(1000u, CountMatch), utl::Status::Ok());
+  ASSERT_EQ(TypeParam::Object().Start(), utl::Status::Ok());
 
   TypeParam::Interrupt();
 
@@ -198,11 +205,11 @@ TYPED_TEST(Timer3To5CtcTest,
 // At 1 ms the prescaler is 1 and the top 15999; OCIEnA to OCIEnC are bits 1
 // to 3 of TIMSKn, OCFnA to OCFnC the same of TIFRn.
 TYPED_TEST(Timer3To5CtcTest, EnableCompareOfChannelAUsesOcrnaAndItsInterrupt) {
-  ASSERT_EQ(this->timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(this->timer().Begin(1000u), utl::Status::Ok());
 
   EXPECT_EQ(
       this->timer().template EnableCompare<Channel::kA>(500u, CountCompare),
-      Error::kOk);
+      utl::Status::Ok());
 
   EXPECT_EQ(TypeParam::OcrA(), 8000);
   EXPECT_EQ(TypeParam::Timsk(), 0x02);
@@ -210,11 +217,11 @@ TYPED_TEST(Timer3To5CtcTest, EnableCompareOfChannelAUsesOcrnaAndItsInterrupt) {
 }
 
 TYPED_TEST(Timer3To5CtcTest, EnableCompareOfChannelBUsesOcrnbAndItsInterrupt) {
-  ASSERT_EQ(this->timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(this->timer().Begin(1000u), utl::Status::Ok());
 
   EXPECT_EQ(
       this->timer().template EnableCompare<Channel::kB>(500u, CountCompare),
-      Error::kOk);
+      utl::Status::Ok());
 
   EXPECT_EQ(TypeParam::OcrB(), 8000);
   EXPECT_EQ(TypeParam::Timsk(), 0x04);
@@ -222,11 +229,11 @@ TYPED_TEST(Timer3To5CtcTest, EnableCompareOfChannelBUsesOcrnbAndItsInterrupt) {
 }
 
 TYPED_TEST(Timer3To5CtcTest, EnableCompareOfChannelCUsesOcrncAndItsInterrupt) {
-  ASSERT_EQ(this->timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(this->timer().Begin(1000u), utl::Status::Ok());
 
   EXPECT_EQ(
       this->timer().template EnableCompare<Channel::kC>(500u, CountCompare),
-      Error::kOk);
+      utl::Status::Ok());
 
   EXPECT_EQ(TypeParam::OcrC(), 8000);
   EXPECT_EQ(TypeParam::Timsk(), 0x08);
@@ -234,12 +241,12 @@ TYPED_TEST(Timer3To5CtcTest, EnableCompareOfChannelCUsesOcrncAndItsInterrupt) {
 }
 
 TYPED_TEST(Timer3To5CtcTest, EachCompareInterruptCallsItsChannelsCallback) {
-  ASSERT_EQ(this->timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(this->timer().Begin(1000u), utl::Status::Ok());
   ASSERT_EQ(this->timer().template EnableCompare<Channel::kA>(100u, CountMatch),
-            Error::kOk);
+            utl::Status::Ok());
   ASSERT_EQ(
       this->timer().template EnableCompare<Channel::kC>(300u, CountCompare),
-      Error::kOk);
+      utl::Status::Ok());
 
   TypeParam::CompareA();
   TypeParam::CompareB();
@@ -250,8 +257,9 @@ TYPED_TEST(Timer3To5CtcTest, EachCompareInterruptCallsItsChannelsCallback) {
 }
 
 TYPED_TEST(Timer3To5CtcTest, EnableCompareOfChannelCIsRefusedWhileItToggles) {
-  ASSERT_EQ(this->timer().Begin(1000u), Error::kOk);
-  ASSERT_EQ(this->timer().template EnableToggle<Channel::kC>(), Error::kOk);
+  ASSERT_EQ(this->timer().Begin(1000u), utl::Status::Ok());
+  ASSERT_EQ(this->timer().template EnableToggle<Channel::kC>(),
+            utl::Status::Ok());
 
   EXPECT_EQ(
       this->timer().template EnableCompare<Channel::kC>(500u, CountCompare),

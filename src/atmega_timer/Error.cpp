@@ -1,0 +1,50 @@
+// Copyright 2026 Andreas Burnickl
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "atmega_timer/Error.h"
+
+#include <Utl.h>
+#include <avr/pgmspace.h>
+#include <utl/array.h>
+#include <utl/error_group.h>
+#include <utl/messages.h>
+#include <utl/utility.h>
+
+namespace atmega_timer {
+
+// NOLINTNEXTLINE(modernize-avoid-c-arrays): a text, coding-style.md T-20
+constexpr char kErrorGroup[] PROGMEM = "atmega_timer";
+
+constexpr utl::ErrorTable<Error> kErrors PROGMEM{kErrorGroup};
+
+namespace {
+
+constexpr char kTextNotBegun[] PROGMEM = "not begun";
+constexpr char kTextBegunAlready[] PROGMEM = "begun already";
+constexpr char kTextRunning[] PROGMEM = "running";
+constexpr char kTextNotRunning[] PROGMEM = "not running";
+constexpr char kTextNotStopped[] PROGMEM = "not stopped";
+constexpr char kTextPeriodOutOfRange[] PROGMEM = "period out of range";
+constexpr char kTextNoCallback[] PROGMEM = "no callback";
+constexpr char kTextDutyOutOfRange[] PROGMEM = "duty out of range";
+constexpr char kTextPointOutOfRange[] PROGMEM = "point out of range";
+constexpr char kTextChannelTaken[] PROGMEM = "channel taken";
+
+// In the order of Error.
+constexpr auto kMessages PROGMEM{utl::make_array(
+    kTextNotBegun, kTextBegunAlready, kTextRunning, kTextNotRunning,
+    kTextNotStopped, kTextPeriodOutOfRange, kTextNoCallback,
+    kTextDutyOutOfRange, kTextPointOutOfRange, kTextChannelTaken)};
+static_assert(kMessages.size() == utl::to_underlying(Error::kCount),
+              "Error.cpp: a text for each code of Error");
+
+}  // namespace
+
+void UseErrorMessages() {
+  // The group by its name, a constant: a static whose initializer calls a
+  // function would be initialized at run time, with a guard.
+  static utl::Messages messages{utl::ErrorGroup{kErrorGroup}, kMessages};
+  utl::UseMessages(messages);
+}
+
+}  // namespace atmega_timer

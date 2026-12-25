@@ -8,18 +8,21 @@
  * program of its own, as timer1_ctc does not link beside timer1.
  */
 
+#include <Utl.h>
 #include <avr/interrupt.h>
 #include <avr/io.h>
 #include <gtest/gtest.h>
 #include <stdint.h>
+#include <utl/bit.h>
+#include <utl/result.h>
+#include <utl/status.h>
 
 #include <string>
 
 #include "Arduino.h"
-#include "atmega_timer/Bit.h"
+#include "atmega_timer/Error.h"
 #include "atmega_timer/Modes/core.h"
 #include "atmega_timer/Timer1/timer1_ctc.h"
-#include "atmega_timer/status.h"
 #include "test/pins.h"
 #include "test/printers.h"  // IWYU pragma: keep
 
@@ -39,11 +42,11 @@ void CountMatch() { ++match_calls; }
 void CountCompare() { ++compare_calls; }
 
 bool BitIsSet(uint8_t reg, unsigned bit) {
-  return Bit<uint8_t>::ReadBit(reg, static_cast<uint8_t>(bit));
+  return utl::Bit<uint8_t>::ReadBit(reg, static_cast<uint8_t>(bit));
 }
 
 uint8_t ClockSelect() {
-  return Bit<uint8_t>::ReadBitGroup(TCCR1B, kClockSelectMask);
+  return utl::Bit<uint8_t>::ReadBitGroup(TCCR1B, kClockSelectMask);
 }
 
 void ResetTimer1() {
@@ -80,7 +83,7 @@ TEST_F(Timer1CtcTest, BeginSetsCtcWithICR1AsTheTop) {
   TCCR1A = 0xFF;
   TCCR1B = 0xFF;
 
-  EXPECT_EQ(timer().Begin(), Error::kOk);
+  EXPECT_EQ(timer().Begin(), utl::Status::Ok());
 
   // Mode 12 is WGM13 and WGM12; no output and no clock yet.
   EXPECT_EQ(TCCR1A, 0x00);
@@ -118,9 +121,9 @@ class Timer1CtcPeriodTest : public ::testing::TestWithParam<PeriodCase> {
 
 // The period is (ICR1 + 1) * prescaler / 16 MHz: from 0 up to ICR1.
 TEST_P(Timer1CtcPeriodTest, SetsTheTopAndTheSmallestPrescaler) {
-  ASSERT_EQ(timer().Begin(GetParam().period), Error::kOk);
+  ASSERT_EQ(timer().Begin(GetParam().period), utl::Status::Ok());
 
-  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
 
   EXPECT_EQ(ICR1, GetParam().top);
   EXPECT_EQ(ClockSelect(), GetParam().clock_select);
@@ -138,10 +141,10 @@ INSTANTIATE_TEST_SUITE_P(
     });
 
 TEST_F(Timer1CtcTest, EnableToggleOfChannelATogglesOc1aAtTheBottom) {
-  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u), utl::Status::Ok());
   OCR1A = 20000;
 
-  EXPECT_EQ(timer().EnableToggle<Channel::kA>(), Error::kOk);
+  EXPECT_EQ(timer().EnableToggle<Channel::kA>(), utl::Status::Ok());
 
   EXPECT_EQ(mock_pin_mode[kOc1aPin], OUTPUT);
   EXPECT_TRUE(BitIsSet(TCCR1A, COM1A0));
@@ -150,10 +153,10 @@ TEST_F(Timer1CtcTest, EnableToggleOfChannelATogglesOc1aAtTheBottom) {
 }
 
 TEST_F(Timer1CtcTest, EnableToggleOfChannelBTogglesOc1bAtTheBottom) {
-  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u), utl::Status::Ok());
   OCR1B = 20000;
 
-  EXPECT_EQ(timer().EnableToggle<Channel::kB>(), Error::kOk);
+  EXPECT_EQ(timer().EnableToggle<Channel::kB>(), utl::Status::Ok());
 
   EXPECT_EQ(mock_pin_mode[kOc1bPin], OUTPUT);
   EXPECT_TRUE(BitIsSet(TCCR1A, COM1B0));
@@ -163,9 +166,9 @@ TEST_F(Timer1CtcTest, EnableToggleOfChannelBTogglesOc1bAtTheBottom) {
 
 // In mode 12 the input capture flag marks the match at ICR1.
 TEST_F(Timer1CtcTest, StartEnablesTheInputCaptureInterrupt) {
-  ASSERT_EQ(timer().Begin(1000u, CountMatch), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u, CountMatch), utl::Status::Ok());
 
-  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
 
   EXPECT_TRUE(BitIsSet(TIMSK1, ICIE1));
   EXPECT_FALSE(BitIsSet(TIMSK1, TOIE1));
@@ -175,10 +178,10 @@ TEST_F(Timer1CtcTest, StartEnablesTheInputCaptureInterrupt) {
 // ICR1 is not buffered: while the counter runs, a new period waits for the
 // match.
 TEST_F(Timer1CtcTest, SetPeriodWhileRunningKeepsThePeriodUntilTheMatch) {
-  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
-  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u), utl::Status::Ok());
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
 
-  ASSERT_EQ(timer().SetPeriod(10000u), Error::kOk);
+  ASSERT_EQ(timer().SetPeriod(10000u), utl::Status::Ok());
 
   EXPECT_EQ(ICR1, 15999);
   EXPECT_EQ(ClockSelect(), 1);
@@ -186,9 +189,9 @@ TEST_F(Timer1CtcTest, SetPeriodWhileRunningKeepsThePeriodUntilTheMatch) {
 }
 
 TEST_F(Timer1CtcTest, TheMatchTakesTheNewPeriod) {
-  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
-  ASSERT_EQ(timer().Start(), Error::kOk);
-  ASSERT_EQ(timer().SetPeriod(10000u), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u), utl::Status::Ok());
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
+  ASSERT_EQ(timer().SetPeriod(10000u), utl::Status::Ok());
 
   timer().OnInterrupt();
 
@@ -199,19 +202,19 @@ TEST_F(Timer1CtcTest, TheMatchTakesTheNewPeriod) {
 
 // At 100 ms the prescaler is 64: a step of the counter is 4 us.
 TEST_F(Timer1CtcTest, ReadCountsTheStepsSinceZero) {
-  ASSERT_EQ(timer().Begin(100000u), Error::kOk);
-  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().Begin(100000u), utl::Status::Ok());
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
   TCNT1.Set(10000, true);
 
-  Result<TimeType> const result{timer().Read()};
+  utl::Result<TimeType> const result{timer().Read()};
 
   ASSERT_TRUE(result.IsOk());
-  EXPECT_EQ(result.GetValue(), 40000u);
+  EXPECT_EQ(result.ValueOr(0u), 40000u);
 }
 
 TEST_F(Timer1CtcTest, TheInputCaptureInterruptCallsTheCallbackOfTimer1Ctc) {
-  ASSERT_EQ(timer1_ctc.Begin(1000u, CountMatch), Error::kOk);
-  ASSERT_EQ(timer1_ctc.Start(), Error::kOk);
+  ASSERT_EQ(timer1_ctc.Begin(1000u, CountMatch), utl::Status::Ok());
+  ASSERT_EQ(timer1_ctc.Start(), utl::Status::Ok());
 
   TIMER1_CAPT_vect();
 
@@ -220,10 +223,10 @@ TEST_F(Timer1CtcTest, TheInputCaptureInterruptCallsTheCallbackOfTimer1Ctc) {
 
 // At 1250 us the prescaler is 1, the top 19999: LedCube's 800 layers a second.
 TEST_F(Timer1CtcTest, EnableCompareOfChannelAUsesOcr1aAndItsInterrupt) {
-  ASSERT_EQ(timer().Begin(1250u), Error::kOk);
+  ASSERT_EQ(timer().Begin(1250u), utl::Status::Ok());
 
   EXPECT_EQ(timer().EnableCompare<Channel::kA>(1000u, CountCompare),
-            Error::kOk);
+            utl::Status::Ok());
 
   EXPECT_EQ(OCR1A, 16000);
   EXPECT_TRUE(BitIsSet(TIMSK1, OCIE1A));
@@ -232,10 +235,10 @@ TEST_F(Timer1CtcTest, EnableCompareOfChannelAUsesOcr1aAndItsInterrupt) {
 }
 
 TEST_F(Timer1CtcTest, EnableCompareOfChannelBUsesOcr1bAndItsInterrupt) {
-  ASSERT_EQ(timer().Begin(1250u), Error::kOk);
+  ASSERT_EQ(timer().Begin(1250u), utl::Status::Ok());
 
   EXPECT_EQ(timer().EnableCompare<Channel::kB>(1000u, CountCompare),
-            Error::kOk);
+            utl::Status::Ok());
 
   EXPECT_EQ(OCR1B, 16000);
   EXPECT_TRUE(BitIsSet(TIMSK1, OCIE1B));
@@ -244,7 +247,7 @@ TEST_F(Timer1CtcTest, EnableCompareOfChannelBUsesOcr1bAndItsInterrupt) {
 }
 
 TEST_F(Timer1CtcTest, APointAtThePeriodIsRefused) {
-  ASSERT_EQ(timer().Begin(1250u), Error::kOk);
+  ASSERT_EQ(timer().Begin(1250u), utl::Status::Ok());
 
   EXPECT_EQ(timer().EnableCompare<Channel::kA>(1250u, CountCompare),
             Error::kPointOutOfRange);
@@ -253,16 +256,18 @@ TEST_F(Timer1CtcTest, APointAtThePeriodIsRefused) {
 // 268436 ms are 4294976000 clocks at 16 MHz, 8704 beyond 32 bits: cut to
 // them, the point would fall within the period.
 TEST_F(Timer1CtcTest, APointWhoseClocksExceed32BitsIsRefused) {
-  ASSERT_EQ(timer().Begin(1250u), Error::kOk);
+  ASSERT_EQ(timer().Begin(1250u), utl::Status::Ok());
 
   EXPECT_EQ(timer().EnableCompare<Channel::kA>(268436000u, CountCompare),
             Error::kPointOutOfRange);
 }
 
 TEST_F(Timer1CtcTest, EachChannelCallsItsOwnCallback) {
-  ASSERT_EQ(timer().Begin(1250u), Error::kOk);
-  ASSERT_EQ(timer().EnableCompare<Channel::kA>(100u, CountMatch), Error::kOk);
-  ASSERT_EQ(timer().EnableCompare<Channel::kB>(200u, CountCompare), Error::kOk);
+  ASSERT_EQ(timer().Begin(1250u), utl::Status::Ok());
+  ASSERT_EQ(timer().EnableCompare<Channel::kA>(100u, CountMatch),
+            utl::Status::Ok());
+  ASSERT_EQ(timer().EnableCompare<Channel::kB>(200u, CountCompare),
+            utl::Status::Ok());
 
   TIMER1_COMPA_vect();
   TIMER1_COMPB_vect();
@@ -273,19 +278,19 @@ TEST_F(Timer1CtcTest, EachChannelCallsItsOwnCallback) {
 }
 
 TEST_F(Timer1CtcTest, GetCountReadsBothBytesOfTheCounter) {
-  ASSERT_EQ(timer().Begin(1250u), Error::kOk);
-  ASSERT_EQ(timer().Start(), Error::kOk);
+  ASSERT_EQ(timer().Begin(1250u), utl::Status::Ok());
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
   TCNT1.Set(19000, true);
 
   EXPECT_EQ(timer().GetCount(), 19000);
 }
 
 TEST_F(Timer1CtcTest, EnableCompareAtTakesAStepOfTheSixteenBitCounter) {
-  ASSERT_EQ(timer().Begin(1250u), Error::kOk);
+  ASSERT_EQ(timer().Begin(1250u), utl::Status::Ok());
 
   EXPECT_EQ(timer().GetTop(), 19999);
   EXPECT_EQ(timer().EnableCompareAt<Channel::kB>(19999u, CountCompare),
-            Error::kOk);
+            utl::Status::Ok());
   EXPECT_EQ(OCR1B, 19999);
   EXPECT_EQ(timer().EnableCompareAt<Channel::kB>(20000u, CountCompare),
             Error::kPointOutOfRange);
@@ -294,12 +299,12 @@ TEST_F(Timer1CtcTest, EnableCompareAtTakesAStepOfTheSixteenBitCounter) {
 // While it runs, the period waits for the top; the point keeps its share at
 // once, as the compare values are not buffered in CTC either.
 TEST_F(Timer1CtcTest, SetPeriodWhileRunningKeepsTheShareOfThePoint) {
-  ASSERT_EQ(timer().Begin(1250u), Error::kOk);
+  ASSERT_EQ(timer().Begin(1250u), utl::Status::Ok());
   ASSERT_EQ(timer().EnableCompareAt<Channel::kB>(10000u, CountCompare),
-            Error::kOk);
-  ASSERT_EQ(timer().Start(), Error::kOk);
+            utl::Status::Ok());
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
 
-  ASSERT_EQ(timer().SetPeriod(2500u), Error::kOk);
+  ASSERT_EQ(timer().SetPeriod(2500u), utl::Status::Ok());
 
   EXPECT_EQ(OCR1B, 20000);
   EXPECT_EQ(timer().GetTop(), 39999);
@@ -308,11 +313,11 @@ TEST_F(Timer1CtcTest, SetPeriodWhileRunningKeepsTheShareOfThePoint) {
 // The longest period has 65536 steps, one more than 16 bits hold; 64 us less
 // is a step less at the prescaler of 1024.
 TEST_F(Timer1CtcTest, SetPeriodKeepsTheShareOfAPointAtTheLongestPeriod) {
-  ASSERT_EQ(timer().Begin(Timer1Ctc::kPeriodMax), Error::kOk);
+  ASSERT_EQ(timer().Begin(Timer1Ctc::kPeriodMax), utl::Status::Ok());
   ASSERT_EQ(timer().EnableCompareAt<Channel::kA>(65535u, CountCompare),
-            Error::kOk);
+            utl::Status::Ok());
 
-  ASSERT_EQ(timer().SetPeriod(Timer1Ctc::kPeriodMax - 64u), Error::kOk);
+  ASSERT_EQ(timer().SetPeriod(Timer1Ctc::kPeriodMax - 64u), utl::Status::Ok());
 
   EXPECT_EQ(timer().GetTop(), 65534);
   EXPECT_EQ(OCR1A, 65534);
@@ -321,12 +326,12 @@ TEST_F(Timer1CtcTest, SetPeriodKeepsTheShareOfAPointAtTheLongestPeriod) {
 // While a new period waits for the top, a point is of the new one: at 10 ms
 // the prescaler is 8, so 5 ms are 10000 steps, beyond the 1 ms of before.
 TEST_F(Timer1CtcTest, EnableCompareTakesThePeriodThatWaits) {
-  ASSERT_EQ(timer().Begin(1000u), Error::kOk);
-  ASSERT_EQ(timer().Start(), Error::kOk);
-  ASSERT_EQ(timer().SetPeriod(10000u), Error::kOk);
+  ASSERT_EQ(timer().Begin(1000u), utl::Status::Ok());
+  ASSERT_EQ(timer().Start(), utl::Status::Ok());
+  ASSERT_EQ(timer().SetPeriod(10000u), utl::Status::Ok());
 
   EXPECT_EQ(timer().EnableCompare<Channel::kB>(5000u, CountCompare),
-            Error::kOk);
+            utl::Status::Ok());
 
   EXPECT_EQ(OCR1B, 10000);
 }

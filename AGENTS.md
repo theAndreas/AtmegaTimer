@@ -137,7 +137,7 @@ it, so that the note is given its id and reason or is taken out.
      exceptions to a rule by its id, and a table of which document to read when; a longer note
      lies in a document of its own in docs/. -->
 
-- **The bit class** (coding-style.md H-9) is `src/atmega_timer/Bit.h`: the skeleton's `Bit` of the
-  template's v0.10.1, which A-12 brought in, with `ShiftUp()` and `ShiftDown()` added for the
-  steps of the counter and the prescaler. A change of `Bit` goes there, with its test in
-  `test/BitTest.cpp`.
+- **The bit class** (coding-style.md H-9) is Utl's, `utl::Bit` of `<utl/bit.h>`, as M-3 takes what
+  the library it depends on has.
+- FN-10: the mark of a result that must not be ignored and `Discard()` are Utl's, `UTL_NODISCARD`
+  and `utl::Discard()` of `<utl/attributes.h>`, not the project's own, by M-3 as well.

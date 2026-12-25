@@ -13,9 +13,10 @@
 #ifndef ATMEGATIMER_SRC_ATMEGA_TIMER_TIMER16_TIMER16_TRAITS_H_
 #define ATMEGATIMER_SRC_ATMEGA_TIMER_TIMER16_TIMER16_TRAITS_H_
 
+#include <Utl.h>
 #include <stdint.h>
+#include <utl/bit.h>
 
-#include "atmega_timer/Bit.h"
 #include "atmega_timer/Modes/core.h"
 
 namespace atmega_timer {
@@ -100,7 +101,8 @@ struct Timer16Traits {
     /*! \brief TCCRnA in mode 8: no bit of the mode. */
     static constexpr uint8_t kModeTccra{0u};
     /*! \brief TCCRnB in mode 8: WGMn3, and no clock. */
-    static constexpr uint8_t kModeTccrb{Bit<uint8_t>::ToMask(Registers::kWgm3)};
+    static constexpr uint8_t kModeTccrb{
+        utl::Bit<uint8_t>::ToMask(Registers::kWgm3)};
     /*!
      * \brief Whether the hardware buffers the top: ICRn is not: written below
      *        the counter, it lets the counter run on to 65535.
@@ -121,9 +123,9 @@ struct Timer16Traits {
     /*! \brief TCCRnA in mode 12: no bit of the mode. */
     static constexpr uint8_t kModeTccra{0u};
     /*! \brief TCCRnB in mode 12: WGMn3 and WGMn2, and no clock. */
-    static constexpr uint8_t kModeTccrb{
-        Bit<uint8_t>::Combine(Bit<uint8_t>::ToMask(Registers::kWgm3),
-                              Bit<uint8_t>::ToMask(Registers::kWgm2))};
+    static constexpr uint8_t kModeTccrb{utl::Bit<uint8_t>::Combine(
+        utl::Bit<uint8_t>::ToMask(Registers::kWgm3),
+        utl::Bit<uint8_t>::ToMask(Registers::kWgm2))};
     /*! \brief Whether the hardware buffers the top: ICRn is not. */
     static constexpr bool kTopIsBuffered{false};
     /*! \brief The bit of TIMSKn that enables the input capture interrupt. */

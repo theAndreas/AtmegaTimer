@@ -8,7 +8,9 @@
  */
 
 #include <AtmegaTimer.h>
+#include <Utl.h>
 #include <stdint.h>
+#include <utl/attributes.h>
 
 namespace {
 
@@ -35,10 +37,10 @@ void setup() {
   pinMode(kLedPin, OUTPUT);
   // Nothing to do on a refusal here: the period is in range, the timer is
   // begun once and before the toggle.
-  atmega_timer::Discard(atmega_timer::timer2_ctc.Begin(kPeriod, OnMatch));
-  atmega_timer::Discard(
+  utl::Discard(atmega_timer::timer2_ctc.Begin(kPeriod, OnMatch));
+  utl::Discard(
       atmega_timer::timer2_ctc.EnableToggle<atmega_timer::Channel::kB>());
-  atmega_timer::Discard(atmega_timer::timer2_ctc.Start());
+  utl::Discard(atmega_timer::timer2_ctc.Start());
 }
 
 void loop() {}

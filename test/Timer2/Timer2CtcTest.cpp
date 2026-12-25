@@ -8,12 +8,14 @@
  * timer2.
  */
 
+#include <Utl.h>
 #include <avr/interrupt.h>
 #include <gtest/gtest.h>
+#include <utl/status.h>
 
+#include "atmega_timer/Error.h"
 #include "atmega_timer/Modes/core.h"
 #include "atmega_timer/Timer2/timer2_ctc.h"
-#include "atmega_timer/status.h"
 #include "test/printers.h"  // IWYU pragma: keep
 
 namespace atmega_timer {
@@ -25,8 +27,8 @@ void CountMatch() { ++match_calls; }
 
 TEST(Timer2CtcTest, TheCompareMatchInterruptCallsTheCallbackOfTimer2Ctc) {
   ASSERT_EQ(timer2_ctc.GetState(), State::kNotBegun);
-  ASSERT_EQ(timer2_ctc.Begin(1000u, CountMatch), Error::kOk);
-  ASSERT_EQ(timer2_ctc.Start(), Error::kOk);
+  ASSERT_EQ(timer2_ctc.Begin(1000u, CountMatch), utl::Status::Ok());
+  ASSERT_EQ(timer2_ctc.Start(), utl::Status::Ok());
 
   TIMER2_COMPA_vect();
 

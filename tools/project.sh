@@ -76,3 +76,28 @@ VARIANTS=(default)
 TIDY_VARIANTS=(default)
 # internal::Core is the base each mode takes Begin(), Start() and the rest from.
 DOCS_INTERNAL_API='core\.h'
+
+# The library the library depends on, as library.properties pins it, for arduino-cli; the tests on
+# the host fetch the same version through CMakeLists.txt. One that the Library Manager does not
+# list yet is installed from its repository, at the tag v<version>; arduino-cli takes a repository
+# only where unsafe installs are on, for this one call.
+declare -A GIT_LIBRARIES=([Utl]=https://github.com/theAndreas/Utl.git)
+
+prepare() {
+  local depends
+  local library
+  local name
+  local version
+  depends="$(sed -n 's/^depends=//p' "${ROOT_DIR}/library.properties")"
+  local IFS=','
+  for library in ${depends}; do
+    name="$(sed -E 's/^ *(.*[^ ]) *\(=([^)]+)\) *$/\1/' <<<"${library}")"
+    version="$(sed -E 's/^ *(.*[^ ]) *\(=([^)]+)\) *$/\2/' <<<"${library}")"
+    if [[ -n "${GIT_LIBRARIES[${name}]:-}" ]]; then
+      ARDUINO_LIBRARY_ENABLE_UNSAFE_INSTALL=true download arduino-cli lib install \
+        --git-url "${GIT_LIBRARIES[${name}]}#v${version}"
+    else
+      download arduino-cli lib install "${name}@${version}"
+    fi
+  done
+}

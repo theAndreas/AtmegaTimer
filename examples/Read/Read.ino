@@ -10,7 +10,10 @@
  */
 
 #include <AtmegaTimer.h>
+#include <Utl.h>
 #include <stdint.h>
+#include <utl/result.h>
+#include <utl/status.h>
 
 namespace {
 
@@ -22,11 +25,12 @@ void OnTick() {
 }
 
 // Prints why a call was refused and stops there, as the rest would not work.
-void Check(atmega_timer::Status status, __FlashStringHelper const* call) {
+void Check(utl::Status status, __FlashStringHelper const* call) {
   if (!status.IsOk()) {
     Serial.print(call);
     Serial.print(F(": "));
-    Serial.println(status.GetErrorText());
+    status.PrintTo(Serial);
+    Serial.println();
     while (true) {
     }
   }
@@ -36,6 +40,7 @@ void Check(atmega_timer::Status status, __FlashStringHelper const* call) {
 
 void setup() {
   Serial.begin(kBaudRate);
+  atmega_timer::UseErrorMessages();
   pinMode(kLedPin, OUTPUT);
   auto& timer{atmega_timer::timer2};
   Check(timer.Begin(atmega_timer::Timer2::kPeriodMax, OnTick), F("Begin"));
@@ -43,11 +48,10 @@ void setup() {
   Check(timer.Start(), F("Start"));
 
   delay(20);
-  atmega_timer::Result<atmega_timer::Timer2::TimeType> const elapsed{
-      timer.Read()};
-  Check(elapsed.GetError(), F("Read"));
+  utl::Result<atmega_timer::Timer2::TimeType> const elapsed{timer.Read()};
+  Check(elapsed.status(), F("Read"));
   Serial.print(F("Since the bottom: "));
-  Serial.print(elapsed.GetValue());
+  Serial.print(elapsed.ValueOr(0u));
   Serial.println(F(" us"));
 }
 

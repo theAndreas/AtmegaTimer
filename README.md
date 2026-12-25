@@ -39,9 +39,12 @@ effect at the next bottom of the counter, so that no pulse of a PWM breaks off.
 
 ## Installing
 
-Clone it into the `libraries` folder of your sketchbook, under the name `AtmegaTimer`:
+Clone it into the `libraries` folder of your sketchbook, under the name `AtmegaTimer`, and beside it
+[Utl](https://github.com/theAndreas/Utl), whose `Status` and `Result` its calls return, at the
+version this release is built against:
 
 ```bash
+git clone --branch v0.14.0 https://github.com/theAndreas/Utl ~/Arduino/libraries/Utl
 git clone https://github.com/theAndreas/AtmegaTimer ~/Arduino/libraries/AtmegaTimer
 ```
 
@@ -57,24 +60,26 @@ void OnTick() {
 }
 
 void setup() {
-  atmega_timer::Discard(atmega_timer::timer2.Begin(1000, OnTick));
+  utl::Discard(atmega_timer::timer2.Begin(1000, OnTick));
   // Half of the period high: 512 of atmega_timer::kDutyMax, 1023.
-  atmega_timer::Discard(
+  utl::Discard(
       atmega_timer::timer2.EnablePwm<atmega_timer::Channel::kB>(512));
-  atmega_timer::Discard(atmega_timer::timer2.Start());
+  utl::Discard(atmega_timer::timer2.Start());
 }
 
 void loop() {}
 ```
 
-A call that can refuse returns a `Status`, which says why; `Discard()` says that a sketch does
-not care. A channel the timer does not have does not compile: Timer2 has channel B alone, as
-OCR2A is its top. [examples/Basics](examples/Basics/Basics.ino) is the sketch above,
+A call that can refuse returns a `utl::Status`, which says why; `utl::Discard()` says that a sketch
+does not care. `status.PrintTo(Serial)` prints the reason, as a number until the sketch has called
+`atmega_timer::UseErrorMessages()`, and in words after it. A channel the timer does not have does
+not compile: Timer2 has channel B alone, as OCR2A is its top.
+[examples/Basics](examples/Basics/Basics.ino) is the sketch above,
 [examples/Read](examples/Read/Read.ino) checks each call and reads the time, and
-[examples/TwoChannels](examples/TwoChannels/TwoChannels.ino) drives both PWMs of Timer1 and
-changes their period while they run. [examples/MegaTimers](examples/MegaTimers/MegaTimers.ino),
-for the Mega alone, gives three PWMs on Timer3, a toggle on channel C of Timer4 and an interrupt
-on Timer5. The reference is built from the Doxygen blocks of `src/`.
+[examples/TwoChannels](examples/TwoChannels/TwoChannels.ino) drives both PWMs of Timer1 and changes
+their period while they run. [examples/MegaTimers](examples/MegaTimers/MegaTimers.ino), for the
+Mega alone, gives three PWMs on Timer3, a toggle on channel C of Timer4 and an interrupt on Timer5.
+The reference is built from the Doxygen blocks of `src/`.
 
 ## From TimerTwo 2.0.0
 
@@ -85,9 +90,12 @@ on Timer5. The reference is built from the Doxygen blocks of `src/`.
 | A duty of 0 to 255 | A duty of 0 to 1023 |
 | `timer_two::TimeType` | `atmega_timer::Timer2::TimeType`, each timer its own |
 
-The rest stays: `Begin()`, `Start()`, `Stop()`, `Resume()`, `SetPeriod()`, `Read()`, the
-callback, `Status` and its errors. A callback attached while the timer is stopped is called after
-`Resume()` now, as in TimerTwo's last release.
+The rest stays: `Begin()`, `Start()`, `Stop()`, `Resume()`, `SetPeriod()`, `Read()`, the callback
+and the errors. A `Status` is Utl's now: `utl::Status`, ok as `utl::Status::Ok()` rather than
+`Error::kOk`, and `status.PrintTo(Serial)`, which ends no line, in place of `GetErrorText()`; a
+value read comes as a `utl::Result`, whose `ValueOr(0)` gives what `GetValue()` gave and whose
+`status()` is compared with an error. A callback attached while the timer is stopped is called
+after `Resume()` now, as in TimerTwo's last release.
 
 ## Developing
 

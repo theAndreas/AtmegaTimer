@@ -8,11 +8,13 @@
 // The clock a board's build defines, which this call of the compiler does not.
 #define F_CPU 16000000uL
 
+#include <Utl.h>
+#include <utl/attributes.h>
+
+#include "atmega_timer/Error.h"
 #include "atmega_timer/Modes/phase_correct_pwm.h"
 #include "atmega_timer/Timer1/timer1.h"
-#include "atmega_timer/status.h"
 
 void EnablePwmOnChannelC() {
-  atmega_timer::Discard(
-      atmega_timer::timer1.EnablePwm<atmega_timer::Channel::kC>(512));
+  utl::Discard(atmega_timer::timer1.EnablePwm<atmega_timer::Channel::kC>(512));
 }
