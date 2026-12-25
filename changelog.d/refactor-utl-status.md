@@ -3,7 +3,7 @@ minor
 AtmegaTimer takes its `Status` and `Result` from [Utl](https://github.com/theAndreas/Utl), which a
 sketch installs beside it from now on. A sketch that looks at what a call returns has to change.
 
-- **Utl 0.14.0** is a new dependency, as `library.properties` pins it.
+- **Utl 0.14.1** is a new dependency, as `library.properties` pins it.
 - **`utl::Status` and `utl::Result`** in place of `atmega_timer::Status` and `atmega_timer::Result`.
   `IsOk()` stays, and so does `status == atmega_timer::Error::kRunning` of a Status. A Result is
   compared through its Status: `result.status() == atmega_timer::Error::kNotRunning`. `GetValue()`

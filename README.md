@@ -44,7 +44,7 @@ Clone it into the `libraries` folder of your sketchbook, under the name `AtmegaT
 version this release is built against:
 
 ```bash
-git clone --branch v0.14.0 https://github.com/theAndreas/Utl ~/Arduino/libraries/Utl
+git clone --branch v0.14.1 https://github.com/theAndreas/Utl ~/Arduino/libraries/Utl
 git clone https://github.com/theAndreas/AtmegaTimer ~/Arduino/libraries/AtmegaTimer
 ```
 
