@@ -11,7 +11,6 @@
 #include <gtest/gtest.h>
 #include <utl/status.h>
 
-#include "atmega_timer/Error.h"
 #include "atmega_timer/Modes/core.h"
 #include "test/printers.h"  // IWYU pragma: keep
 

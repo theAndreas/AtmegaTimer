@@ -22,7 +22,6 @@
 #include <string>
 
 #include "Arduino.h"
-#include "atmega_timer/Error.h"
 #include "atmega_timer/Modes/core.h"
 #include "atmega_timer/Timer3/timer3.h"
 #include "atmega_timer/Timer4/timer4.h"

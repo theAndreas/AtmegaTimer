@@ -29,7 +29,7 @@ class PrintToText : public Print {
     return 1u;
   }
 
-  std::string const& text() const { return text_; }
+  [[nodiscard]] std::string const& text() const { return text_; }
 
  private:
   std::string text_;

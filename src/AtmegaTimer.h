@@ -32,7 +32,7 @@
 #ifndef ATMEGATIMER_SRC_ATMEGATIMER_H_
 #define ATMEGATIMER_SRC_ATMEGATIMER_H_
 
-#include <Utl.h>
+#include <Utl.h>             // IWYU pragma: export
 #include <utl/attributes.h>  // IWYU pragma: export
 
 #include "atmega_timer/Error.h"                    // IWYU pragma: export
