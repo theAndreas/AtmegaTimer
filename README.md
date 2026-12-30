@@ -97,6 +97,31 @@ value read comes as a `utl::Result`, whose `ValueOr(0)` gives what `GetValue()` 
 `status()` is compared with an error. A callback attached while the timer is stopped is called
 after `Resume()` now, as in TimerTwo's last release.
 
+## Beside XmegaTimer
+
+[XmegaTimer](https://github.com/theAndreas/XmegaTimer) is the same library for the TC4 and TC5 of
+the ATxmega E5. Both have the same calls, by the same names, with the same errors in the same order
+and by the same numbers, the `Status` and `Result` of Utl, `kDutyMax` of 1023, `TimeType`,
+`GetState()` and `GetCallback()`: a sketch moves from one to the other by its namespace,
+`atmega_timer` or `xmega_timer`, and its timer. What it changes besides, as the chips differ:
+
+| | AtmegaTimer | XmegaTimer |
+|---|---|---|
+| The timers | `timer1` to `timer5`, and `timer1_ctc` and others in CTC | `tcc4`, `tcc5` |
+| The channels of a PWM | A and B, B alone on Timer2, C on Timer3 to Timer5 of the ATmega2560 | A and B, C and D on `tcc4` |
+| `TimeType` | its own on each timer, 16 bits on Timer2 from 8 MHz on | 32 bits on both timers |
+| `Stop()`, `Resume()`, `Read()` before `Begin()` | refused with `kNotRunning`, `kNotStopped`, `kNotRunning` | refused with `kNotBegun` |
+| `AttachInterrupt()` before `Begin()` | takes the callback | refused with `kNotBegun` |
+| `Read()` of a stopped timer | refused with `kNotRunning` | the time since the last overflow |
+| CTC, its toggle and compare points | `EnableToggle()`, `EnableCompare()`, `GetCount()` and their errors | none |
+
+XmegaTimer refuses every call before `Begin()`, as the core's `tone()` and `analogWrite()` may
+still have its timer then. In phase correct PWM, `Read()` here waits for a step of the counter to
+see its direction, which a stopped counter does not take; XmegaTimer reads the direction the
+counter keeps. The
+function the interrupt calls, which is no sketch's to call, is `OnInterrupt()` here and
+`HandleOverflow()` there.
+
 ## Developing
 
 The dev container in [.devcontainer/](.devcontainer/README.md) carries every tool. `make` lists
