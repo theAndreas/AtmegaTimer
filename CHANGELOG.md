@@ -4,6 +4,12 @@ What changed in each version of AtmegaTimer, and what a user of the library has 
 What the next version brings is in `changelog.d/`, an entry for each change, until its release
 gathers them here: `make changelog`, with `VERSION=` for the first one.
 
+## v0.5.0
+
+AtmegaTimer takes Utl 0.15.0. Its own calls stay as they are.
+
+- **Utl 0.15.0:** a sketch installs Utl at 0.15.0, as `library.properties` pins it.
+
 ## v0.4.0
 
 AtmegaTimer takes its `Status` and `Result` from [Utl](https://github.com/theAndreas/Utl), which a
